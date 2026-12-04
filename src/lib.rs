@@ -1,39 +1,64 @@
-//! Package Template for Laravel Rust.
-//!
-//! The public API comes in three layers that run the same code:
-//!
-//! - [`package_template()`]: the facade stand-in, resolving the [`PackageTemplateApi`] contract
-//!   from the container (a test can swap in [`PackageTemplateFake`]);
-//! - [`PackageTemplateManager`]: the contract's implementation, for dependency injection;
-//! - [`actions`]: the use cases themselves.
-//!
-//! Register [`PackageTemplateServiceProvider`] in your application:
+//! Opening Hours for Laravel Rust: weekly schedules, seasonal schedules and exceptions per owner,
+//! DST-exact open/closed answers and navigation, business-time arithmetic, bookable slots and
+//! SQL conditions over materialized intervals. The twin of `opening-hours-for-laravel`: the same
+//! tables, wire shapes and messages.
 //!
 //! ```ignore
-//! Application::configure().with_providers(|providers| {
-//!     providers.add(package_template_for_rust_laravel::PackageTemplateServiceProvider);
-//! });
+//! use opening_hours_for_rust_laravel::{HasOpeningHours, opening_hours};
+//!
+//! impl HasOpeningHours for Shop {}
+//!
+//! let hours = shop.opening_hours(None).await?;
+//! if hours.is_open() { /* … */ }
 //! ```
 
-use laravel::container::Inject;
-
 pub mod actions;
+pub mod availability;
+pub mod builders;
+mod commands;
 mod config;
 mod contract;
+pub mod data;
+mod dynamic;
+pub mod engine;
+mod enums;
+mod error;
+pub mod events;
 mod fake;
+mod handle;
+mod helper;
+mod jobs;
+mod listeners;
 mod manager;
+pub mod models;
+mod opening_hours;
+mod owner;
 mod provider;
+pub mod resources;
+pub mod rules;
+mod scopes;
+mod support;
+pub mod validation;
+pub mod values;
 
-pub use config::PackageTemplateConfig;
-pub use contract::PackageTemplateApi;
-pub use fake::PackageTemplateFake;
-pub use manager::PackageTemplateManager;
-pub use provider::PackageTemplateServiceProvider;
+pub use config::{Limits, OpeningHoursConfig, Settings};
+pub use contract::OpeningHoursApi;
+pub use dynamic::{DynamicExceptionProvider, EasterOffsetProvider, easter_sunday};
+pub use enums::{DaySource, Recurrence, UnavailableReason, ViolationCode, WeekMode, Weekday};
+pub use error::OpeningHoursError;
+pub use fake::{OpeningHoursFake, RecordedWrite, WriteOperation, WritePayload};
+pub use handle::CalendarExceptions;
+pub use helper::opening_hours;
+pub use jobs::MaterializeIntervalsJob;
+pub use manager::OpeningHoursManager;
+pub use opening_hours::OpeningHours;
+pub use owner::{HasOpeningHours, OpeningHoursOwner, Owners};
+pub use provider::OpeningHoursServiceProvider;
+pub use scopes::{open_at_condition, open_throughout_condition};
+pub use support::memo::DefinitionMemo;
+pub use support::time::iso;
+pub use support::timezone;
+pub use validation::{Violation, ViolationList};
 
-/// The translation namespace: `package-template::messages.greeting`.
-pub const NAMESPACE: &str = "package-template";
-
-/// The package's API, as registered in the container: the manager, or a fake in tests.
-pub async fn package_template() -> laravel::Result<Inject<dyn PackageTemplateApi>> {
-    laravel::resolve::<dyn PackageTemplateApi>().await
-}
+/// The translation namespace: `opening-hours::messages.closed`.
+pub const NAMESPACE: &str = "opening-hours";

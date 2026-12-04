@@ -1,5 +1,9 @@
 //! The crate follows the package rules.
 
+mod common;
+
+use laravel::testing::prelude::*;
+
 const DIR: &str = env!("CARGO_MANIFEST_DIR");
 
 #[test]
@@ -19,5 +23,25 @@ fn every_language_has_the_same_lines() {
 
 #[test]
 fn the_manager_reaches_every_action() {
-    testing_for_rust_laravel::api::assert_manager_reaches_every_action(DIR, 1);
+    testing_for_rust_laravel::api::assert_manager_reaches_every_action(DIR, 9);
+}
+
+#[laravel::test(app = common::create)]
+async fn the_schema_matches_the_php_twin(_app: Application) -> laravel::Result<()> {
+    if !common::on_sqlite() {
+        return Ok(());
+    }
+    testing_for_rust_laravel::schema::assert_matches_golden(
+        DIR,
+        "contract/schema.sqlite.json",
+        &[
+            "opening_hours_calendars",
+            "opening_hours_schedules",
+            "opening_hours_schedule_ranges",
+            "opening_hours_exception_rules",
+            "opening_hours_exception_ranges",
+            "opening_hours_intervals",
+        ],
+    )
+    .await
 }
