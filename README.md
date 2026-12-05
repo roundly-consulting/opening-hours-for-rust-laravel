@@ -29,8 +29,12 @@ explicit DST rule, and capacity-aware booking slots fed by any busy-period sourc
 Requires Rust 1.99, Laravel Rust 0.2, and SQLite, PostgreSQL or MySQL.
 
 ```bash
-cargo add opening-hours-for-rust-laravel --features sqlite   # or postgres / mysql
+cargo add opening-hours-for-rust-laravel
 ```
+
+Your app's own `laravel-rust` driver feature (`database-sqlite`, `database-postgres` or
+`database-mysql`) completes the build. The crate's `sqlite` / `postgres` / `mysql` features are for
+standalone builds, tests and docs.rs only.
 
 The migrations run with the provider (`OPENING_HOURS_RUN_MIGRATIONS=false` when you copy them).
 
