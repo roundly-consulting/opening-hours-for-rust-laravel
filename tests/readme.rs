@@ -48,7 +48,7 @@ async fn the_readme_example_works(app: Application) -> laravel::Result<()> {
         "exceptions": [{"date": "12-25", "label": "Christmas"}],      // every year, closed
     }), None, None).await?;
 
-    api.exceptions(&clinic, None).closed("2026-10-16", None, Some("Staff training"), false).await?;
+    api.exceptions(&clinic, None).closed("2026-10-16", None, Some("Staff training"), false, None).await?;
 
     let hours = clinic.opening_hours(None).await?;
     assert!(hours.is_open());                                         // right now

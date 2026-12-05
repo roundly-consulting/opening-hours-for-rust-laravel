@@ -6,6 +6,7 @@ mod grid;
 mod providers;
 mod table;
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use laravel::time::{Timestamp, ZonedDateTime};
@@ -164,6 +165,38 @@ impl Slot {
     #[must_use]
     pub fn date(&self) -> String {
         self.start.strftime("%Y-%m-%d").to_string()
+    }
+}
+
+/// The PHP twin's `SlotCollection` helpers on the slots a query returns.
+///
+/// ```ignore
+/// use opening_hours_for_rust_laravel::availability::SlotCollection;
+///
+/// let slots = hours.availability().slots(from, to).duration(30)?.get().await?;
+/// for (date, day) in slots.available().group_by_date() {
+///     println!("{date}: {} free", day.len());
+/// }
+/// ```
+pub trait SlotCollection {
+    /// The bookable slots, in order.
+    fn available(&self) -> Vec<Slot>;
+
+    /// The slots grouped by their local date (`Y-m-d`, in the slots' timezone), in date order.
+    fn group_by_date(&self) -> BTreeMap<String, Vec<Slot>>;
+}
+
+impl SlotCollection for [Slot] {
+    fn available(&self) -> Vec<Slot> {
+        self.iter().filter(|slot| slot.available).cloned().collect()
+    }
+
+    fn group_by_date(&self) -> BTreeMap<String, Vec<Slot>> {
+        let mut groups: BTreeMap<String, Vec<Slot>> = BTreeMap::new();
+        for slot in self {
+            groups.entry(slot.date()).or_default().push(slot.clone());
+        }
+        groups
     }
 }
 

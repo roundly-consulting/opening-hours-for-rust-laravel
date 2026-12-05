@@ -1,5 +1,7 @@
 //! The exceptions of one owner's calendar.
 
+use serde_json::Value;
+
 use crate::data::ExceptionData;
 use crate::error::OpeningHoursError;
 use crate::helper::api;
@@ -40,7 +42,8 @@ impl CalendarExceptions {
             .await
     }
 
-    /// Closed on a date, a date span (`Y-m-d`) or every year (`m-d`, or `yearly`).
+    /// Closed on a date, a date span (`Y-m-d`) or every year (`m-d`, or `yearly`), with optional
+    /// `meta`.
     ///
     /// # Errors
     ///
@@ -51,11 +54,14 @@ impl CalendarExceptions {
         until: Option<&str>,
         label: Option<&str>,
         yearly: bool,
+        meta: Option<Value>,
     ) -> Result<ExceptionRule, OpeningHoursError> {
-        self.add(ExceptionData::make(from, until, &[], label, yearly)?).await
+        self.add(with_meta(ExceptionData::make(from, until, &[], label, yearly)?, meta))
+            .await
     }
 
-    /// Custom hours that replace the schedule on a date, a span or every year.
+    /// Custom hours that replace the schedule on a date, a span or every year, with optional
+    /// `meta`.
     ///
     /// # Errors
     ///
@@ -67,8 +73,13 @@ impl CalendarExceptions {
         until: Option<&str>,
         label: Option<&str>,
         yearly: bool,
+        meta: Option<Value>,
     ) -> Result<ExceptionRule, OpeningHoursError> {
-        self.add(ExceptionData::make(from, until, ranges, label, yearly)?).await
+        self.add(with_meta(
+            ExceptionData::make(from, until, ranges, label, yearly)?,
+            meta,
+        ))
+        .await
     }
 
     /// Soft-deletes one exception of this calendar; `false` when the id is unknown or belongs
@@ -96,5 +107,13 @@ impl CalendarExceptions {
             Some(header) => Ok(api.definition_data(&header).await?.exceptions),
             None => Ok(Vec::new()),
         }
+    }
+}
+
+/// `data` with `meta`, when given.
+pub(crate) fn with_meta(data: ExceptionData, meta: Option<Value>) -> ExceptionData {
+    match meta {
+        Some(meta) => data.with_meta(meta),
+        None => data,
     }
 }

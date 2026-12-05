@@ -29,10 +29,16 @@ pub struct WallClock {
 }
 
 impl WallClock {
-    /// The (shared) clock of `timezone`.
+    /// The (shared) clock of `timezone`, keyed by its name: the IANA name, `±HH:MM` for a fixed
+    /// offset or the POSIX string. A zone without a name gets a clock of its own.
     #[must_use]
     pub fn of(timezone: &TimeZone) -> Arc<Self> {
-        let name = timezone.iana_name().unwrap_or("UTC").to_owned();
+        let Some(name) = crate::support::timezone::key(timezone) else {
+            return Arc::new(Self {
+                timezone: timezone.clone(),
+                pieces: Mutex::new(HashMap::new()),
+            });
+        };
         if let Some(clock) = CLOCKS.read().unwrap_or_else(PoisonError::into_inner).get(&name) {
             return Arc::clone(clock);
         }

@@ -21,9 +21,9 @@ use crate::values::DayHours;
 /// What a resource renders with.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResourceOptions {
-    /// Include `meta` (`OPENING_HOURS_EXPOSE_META`).
+    /// Include `meta` (`OPENING_HOURS_API_EXPOSE_META`).
     pub expose_meta: bool,
-    /// The status resource's week (`OPENING_HOURS_WEEK_MODE`).
+    /// The status resource's week (`OPENING_HOURS_API_WEEK_MODE`).
     pub week_mode: WeekMode,
     /// The locale of `weekday_label` and `text` (`None` = the current one).
     pub locale: Option<String>,

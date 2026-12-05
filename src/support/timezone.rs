@@ -51,8 +51,19 @@ pub fn resolve(candidates: &[Option<&str>], fallback: Option<&str>) -> Result<Ti
     get(chosen)
 }
 
-/// The name of `zone` (`UTC` for a zone without one).
+/// The name of `zone`: its IANA name, `±HH:MM` for a fixed offset (PHP's `getName()`), or the
+/// POSIX string; `UTC` for a zone with no printable name.
 #[must_use]
 pub fn name(zone: &TimeZone) -> String {
-    zone.iana_name().unwrap_or("UTC").to_owned()
+    key(zone).unwrap_or_else(|| "UTC".to_owned())
+}
+
+/// The printable name of `zone`, `None` when it has none (a system zone with no IANA name).
+pub(crate) fn key(zone: &TimeZone) -> Option<String> {
+    if let Some(name) = zone.iana_name() {
+        return Some(name.to_owned());
+    }
+    laravel::time::fmt::temporal::DateTimePrinter::new()
+        .time_zone_to_string(zone)
+        .ok()
 }

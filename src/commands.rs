@@ -167,7 +167,7 @@ pub async fn prune(
     };
     if exceptions.is_none() && trashed.is_none() {
         console.info(
-            "Nothing to prune: set opening-hours.prune.* or pass --exceptions-after-days / --trashed-after-days.",
+            "Nothing to prune: set OPENING_HOURS_PRUNE_EXCEPTIONS_AFTER_DAYS / OPENING_HOURS_PRUNE_TRASHED_AFTER_DAYS or pass --exceptions-after-days / --trashed-after-days.",
         );
         return Ok(0);
     }
@@ -192,7 +192,7 @@ pub async fn materialize(
     console: &mut Console,
 ) -> laravel::Result<u8> {
     if !OpeningHoursConfig::current().materialize.0 {
-        console.warn("Materialization is disabled; set opening-hours.materialize.enabled to true.");
+        console.warn("Materialization is disabled; set OPENING_HOURS_MATERIALIZE=true.");
         return Ok(0);
     }
     let api = api().await?;

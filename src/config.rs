@@ -27,16 +27,16 @@ pub struct OpeningHoursConfig {
     pub key_type: String,
 
     /// The calendar key used when none is given (`OPENING_HOURS_DEFAULT_CALENDAR`).
-    #[env("OPENING_HOURS_DEFAULT_CALENDAR", default = "default")]
+    #[env("OPENING_HOURS_DEFAULT_CALENDAR", default = Name::new("default"))]
     pub default_calendar: Name,
 
     /// The timezone a calendar is evaluated in when neither the calendar nor its owner names
     /// one (`OPENING_HOURS_TIMEZONE`; unset = UTC). IANA identifiers only.
-    #[env("OPENING_HOURS_TIMEZONE", default = "")]
+    #[env("OPENING_HOURS_TIMEZONE", default = Name::unset())]
     pub timezone: Name,
 
     /// The first day of the week (`OPENING_HOURS_FIRST_DAY_OF_WEEK`: `monday` … `sunday`).
-    #[env("OPENING_HOURS_FIRST_DAY_OF_WEEK", default = "monday")]
+    #[env("OPENING_HOURS_FIRST_DAY_OF_WEEK", default = FirstDay(Weekday::Monday))]
     pub first_day_of_week: FirstDay,
 
     /// How many local days navigation and slot searches look ahead or back
@@ -49,7 +49,7 @@ pub struct OpeningHoursConfig {
     pub max_query_days: Ranged<1, 3660>,
 
     /// Deleting an owner deletes its calendars (`OPENING_HOURS_DELETE_WITH_OWNER`).
-    #[env("OPENING_HOURS_DELETE_WITH_OWNER", default = "true")]
+    #[env("OPENING_HOURS_DELETE_WITH_OWNER", default = Flag(true))]
     pub delete_with_owner: Flag,
 
     /// Calendars per owner (`OPENING_HOURS_LIMIT_CALENDARS`, 1–1000).
@@ -86,29 +86,29 @@ pub struct OpeningHoursConfig {
     pub limit_slots: Ranged<1, 100_000>,
 
     /// Cache compiled definitions (`OPENING_HOURS_CACHE_ENABLED`).
-    #[env("OPENING_HOURS_CACHE_ENABLED", default = "true")]
+    #[env("OPENING_HOURS_CACHE_ENABLED", default = Flag(true))]
     pub cache_enabled: Flag,
 
     /// The cache store (`OPENING_HOURS_CACHE_STORE`; unset = the default store).
-    #[env("OPENING_HOURS_CACHE_STORE", default = "")]
+    #[env("OPENING_HOURS_CACHE_STORE", default = Name::unset())]
     pub cache_store: Name,
 
-    /// Seconds a cached definition lives (`OPENING_HOURS_CACHE_TTL`, 1–31536000; `null` = as
-    /// long as the store allows, blank = a day).
-    #[env("OPENING_HOURS_CACHE_TTL", default = "86400")]
+    /// Seconds a cached definition lives (`OPENING_HOURS_CACHE_TTL`, 1–31536000; `null` = a
+    /// year, the longest the package keeps an entry; blank = a day).
+    #[env("OPENING_HOURS_CACHE_TTL", default = CacheTtl(Some(86_400)))]
     pub cache_ttl: CacheTtl,
 
     /// The cache key prefix (`OPENING_HOURS_CACHE_PREFIX`).
-    #[env("OPENING_HOURS_CACHE_PREFIX", default = "opening-hours")]
+    #[env("OPENING_HOURS_CACHE_PREFIX", default = Name::new("opening-hours"))]
     pub cache_prefix: Name,
 
     /// Include `meta` in resources (`OPENING_HOURS_API_EXPOSE_META`).
-    #[env("OPENING_HOURS_API_EXPOSE_META", default = "false")]
+    #[env("OPENING_HOURS_API_EXPOSE_META", default = Flag(false))]
     pub api_expose_meta: Flag,
 
     /// Which week the status resource lists (`OPENING_HOURS_API_WEEK_MODE`: `upcoming` or
     /// `calendar_week`).
-    #[env("OPENING_HOURS_API_WEEK_MODE", default = "upcoming")]
+    #[env("OPENING_HOURS_API_WEEK_MODE", default = Mode(WeekMode::Upcoming))]
     pub api_week_mode: Mode,
 
     /// How far ahead the status resource and structured data list exceptions
@@ -118,16 +118,16 @@ pub struct OpeningHoursConfig {
 
     /// `opening-hours:prune` prunes one-off exceptions ended this many days ago
     /// (`OPENING_HOURS_PRUNE_EXCEPTIONS_AFTER_DAYS`, 0–36500; unset = off).
-    #[env("OPENING_HOURS_PRUNE_EXCEPTIONS_AFTER_DAYS", default = "")]
+    #[env("OPENING_HOURS_PRUNE_EXCEPTIONS_AFTER_DAYS", default = Days(None))]
     pub prune_exceptions_after_days: Days,
 
     /// `opening-hours:prune` purges rows soft-deleted this many days ago
     /// (`OPENING_HOURS_PRUNE_TRASHED_AFTER_DAYS`, 0–36500; unset = off).
-    #[env("OPENING_HOURS_PRUNE_TRASHED_AFTER_DAYS", default = "")]
+    #[env("OPENING_HOURS_PRUNE_TRASHED_AFTER_DAYS", default = Days(None))]
     pub prune_trashed_after_days: Days,
 
     /// Keep `opening_hours_intervals` filled (`OPENING_HOURS_MATERIALIZE`).
-    #[env("OPENING_HOURS_MATERIALIZE", default = "false")]
+    #[env("OPENING_HOURS_MATERIALIZE", default = Flag(false))]
     pub materialize: Flag,
 
     /// Days ahead to materialize (`OPENING_HOURS_MATERIALIZE_DAYS_AHEAD`, 1–3660).
@@ -139,11 +139,11 @@ pub struct OpeningHoursConfig {
     pub materialize_days_behind: Ranged<0, 3660>,
 
     /// The queue connection of the materialize job (`OPENING_HOURS_QUEUE_CONNECTION`).
-    #[env("OPENING_HOURS_QUEUE_CONNECTION", default = "")]
+    #[env("OPENING_HOURS_QUEUE_CONNECTION", default = Name::unset())]
     pub queue_connection: Name,
 
     /// The queue of the materialize job (`OPENING_HOURS_QUEUE`).
-    #[env("OPENING_HOURS_QUEUE", default = "")]
+    #[env("OPENING_HOURS_QUEUE", default = Name::unset())]
     pub queue: Name,
 }
 
@@ -308,25 +308,6 @@ impl Default for Settings {
     }
 }
 
-/// Implements `From<&str>` (for code defaults) through `FromStr`.
-macro_rules! from_default {
-    ($type:ty) => {
-        impl From<&str> for $type {
-            /// A default written in code.
-            ///
-            /// # Panics
-            ///
-            /// On an invalid value: a bug in the package.
-            fn from(value: &str) -> Self {
-                match value.parse() {
-                    Ok(parsed) => parsed,
-                    Err(error) => panic!("{error}"),
-                }
-            }
-        }
-    };
-}
-
 /// A boolean with the PHP twin's spellings: `true`/`1`/`yes`/`on` and `false`/`0`/`no`/`off`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Flag(pub bool);
@@ -345,8 +326,6 @@ impl FromStr for Flag {
     }
 }
 
-from_default!(Flag);
-
 impl fmt::Display for Flag {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(formatter, "{}", self.0)
@@ -364,7 +343,13 @@ impl Name {
         self.0.as_deref()
     }
 
-    /// A set name.
+    /// No name.
+    #[must_use]
+    pub const fn unset() -> Self {
+        Self(None)
+    }
+
+    /// A set name (blank is unset).
     #[must_use]
     pub fn new(value: impl Into<String>) -> Self {
         let value = value.into();
@@ -379,8 +364,6 @@ impl FromStr for Name {
         Ok(Self::new(value))
     }
 }
-
-from_default!(Name);
 
 impl fmt::Display for Name {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -412,8 +395,6 @@ impl FromStr for FirstDay {
     }
 }
 
-from_default!(FirstDay);
-
 impl fmt::Display for FirstDay {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(self.0.as_str())
@@ -438,8 +419,6 @@ impl FromStr for Mode {
     }
 }
 
-from_default!(Mode);
-
 impl fmt::Display for Mode {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self.0 {
@@ -449,7 +428,7 @@ impl fmt::Display for Mode {
     }
 }
 
-/// The cache lifetime in seconds (1–31536000), or `null` for as long as the store allows.
+/// The cache lifetime in seconds (1–31536000), or `null`: a year (the PHP twin caches forever).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CacheTtl(pub Option<i64>);
 
@@ -472,8 +451,6 @@ impl FromStr for CacheTtl {
         }
     }
 }
-
-from_default!(CacheTtl);
 
 impl fmt::Display for CacheTtl {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -505,13 +482,77 @@ impl FromStr for Days {
     }
 }
 
-from_default!(Days);
-
 impl fmt::Display for Days {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self.0 {
             Some(days) => write!(formatter, "{days}"),
             None => Ok(()),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::marker::PhantomData;
+
+    use super::{CacheTtl, Days, FirstDay, Flag, Mode, Name, OpeningHoursConfig};
+    use crate::enums::{WeekMode, Weekday};
+
+    /// Whether a type converts from `&str` (autoref specialisation: the inherent-looking impl on
+    /// `Probe<T>` wins over the fallback on `&Probe<T>` only when the bound holds).
+    struct Probe<T>(PhantomData<T>);
+
+    trait Converts {
+        fn converts(&self) -> bool {
+            true
+        }
+    }
+
+    impl<T: for<'a> From<&'a str>> Converts for Probe<T> {}
+
+    trait DoesNot {
+        fn converts(&self) -> bool {
+            false
+        }
+    }
+
+    impl<T> DoesNot for &Probe<T> {}
+
+    macro_rules! converts {
+        ($type:ty) => {
+            (&Probe::<$type>(PhantomData)).converts()
+        };
+    }
+
+    #[test]
+    fn no_setting_value_converts_from_a_str_that_could_panic() {
+        assert!(!converts!(Flag));
+        assert!(!converts!(Name));
+        assert!(!converts!(FirstDay));
+        assert!(!converts!(Mode));
+        assert!(!converts!(CacheTtl));
+        assert!(!converts!(Days));
+        // The probe itself works.
+        assert!(converts!(String));
+    }
+
+    #[test]
+    fn the_defaults_are_the_php_twins() {
+        let config = OpeningHoursConfig::default();
+        assert_eq!(config.default_calendar.get(), Some("default"));
+        assert_eq!(config.timezone.get(), None);
+        assert_eq!(config.first_day_of_week, FirstDay(Weekday::Monday));
+        assert_eq!(config.delete_with_owner, Flag(true));
+        assert_eq!(config.cache_enabled, Flag(true));
+        assert_eq!(config.cache_store.get(), None);
+        assert_eq!(config.cache_ttl, CacheTtl(Some(86_400)));
+        assert_eq!(config.cache_prefix.get(), Some("opening-hours"));
+        assert_eq!(config.api_expose_meta, Flag(false));
+        assert_eq!(config.api_week_mode, Mode(WeekMode::Upcoming));
+        assert_eq!(config.prune_exceptions_after_days, Days(None));
+        assert_eq!(config.prune_trashed_after_days, Days(None));
+        assert_eq!(config.materialize, Flag(false));
+        assert_eq!(config.queue_connection.get(), None);
+        assert_eq!(config.queue.get(), None);
     }
 }

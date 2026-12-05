@@ -279,7 +279,11 @@ fn wall_instant(value: &str, clock: &WallClock) -> Option<i64> {
         return parse_offset_instant(value);
     }
     let captures = WALL.captures(value)?;
-    let date = LocalDate::parse(captures.get(1)?.as_str()).ok()?;
+    // A stored value: any real date (PHP's `checkdate`), not the 1900–2200 window input dates
+    // are held to, so an open-ended booking (`9999-12-31`) still counts.
+    let mut parts = captures.get(1)?.as_str().split('-').map(str::parse::<i64>);
+    let (year, month, day) = (parts.next()?.ok()?, parts.next()?.ok()?, parts.next()?.ok()?);
+    let date = LocalDate::new(year, month, day).ok()?;
     let hours: i64 = captures.get(2)?.as_str().parse().ok()?;
     let minutes: i64 = captures.get(3)?.as_str().parse().ok()?;
     let seconds: i64 = captures.get(4).map_or(Some(0), |m| m.as_str().parse().ok())?;

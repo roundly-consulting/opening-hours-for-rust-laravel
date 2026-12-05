@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use crate::error::OpeningHoursError;
 use crate::models::{ExceptionRule, guard_range, time_range};
-use crate::values::TimeRange;
+use crate::values::{Time, TimeRange};
 
 /// One range of an exception (`opening_hours_exception_ranges`). A value row; a direct write
 /// refuses impossible minutes.
@@ -81,5 +81,11 @@ impl ExceptionRangeFactory {
             start_minute: 600,
             end_minute: 720,
         })
+    }
+
+    /// From `start` to `end`.
+    #[must_use]
+    pub fn between(self, start: Time, end: Time) -> Self {
+        self.state(move |range, _| range.start_minute(start.minutes()).end_minute(end.minutes()))
     }
 }

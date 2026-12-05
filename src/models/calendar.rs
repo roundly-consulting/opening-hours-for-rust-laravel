@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use laravel::db::Condition;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
@@ -5,7 +7,8 @@ use serde_json::Value;
 
 use crate::data::CalendarData;
 use crate::error::OpeningHoursError;
-use crate::models::{ExceptionRule, Schedule};
+use crate::models::{ExceptionRange, ExceptionRule, Schedule, ScheduleRange};
+use crate::owner::HasOpeningHours;
 
 /// One named opening-hours calendar of an owner (`opening_hours_calendars`). Soft-deleted: a
 /// trashed calendar comes back on the next sync.
@@ -55,32 +58,63 @@ impl Calendar {
         self.deleted_at.is_some()
     }
 
-    /// The stored definition, read from its live rows (the engine's input).
+    /// The stored definition, read from its live rows (the engine's input) in four queries:
+    /// the schedules, their ranges, the exception rules and their ranges (PHP's `loadMissing`).
     ///
     /// # Errors
     ///
     /// A database error, or a row that no longer forms a valid range.
     pub async fn to_data(&self) -> Result<CalendarData, OpeningHoursError> {
-        let mut schedules = Vec::new();
-        for schedule in Schedule::query()
+        let schedule_rows = Schedule::query()
             .filter(Schedule::calendar_id.eq(self.id) & Schedule::deleted_at.is_null())
             .order_by(Schedule::position)
             .order_by(Schedule::id)
             .get()
-            .await?
-        {
-            schedules.push(schedule.to_data().await?);
+            .await?;
+        let schedule_ranges = if schedule_rows.is_empty() {
+            Vec::new()
+        } else {
+            ScheduleRange::query()
+                .filter(ScheduleRange::schedule_id.is_in(schedule_rows.iter().map(|row| row.id)))
+                .order_by(ScheduleRange::weekday)
+                .order_by(ScheduleRange::position)
+                .order_by(ScheduleRange::id)
+                .get()
+                .await?
+        };
+        let mut by_schedule: HashMap<i64, Vec<&ScheduleRange>> = HashMap::new();
+        for range in &schedule_ranges {
+            by_schedule.entry(range.schedule_id).or_default().push(range);
         }
-        let mut exceptions = Vec::new();
-        for rule in ExceptionRule::query()
+        let schedules = schedule_rows
+            .iter()
+            .map(|schedule| schedule.data_with(by_schedule.remove(&schedule.id).unwrap_or_default().into_iter()))
+            .collect::<Result<Vec<_>, _>>()?;
+
+        let rules = ExceptionRule::query()
             .filter(ExceptionRule::calendar_id.eq(self.id) & ExceptionRule::deleted_at.is_null())
             .order_by(ExceptionRule::position)
             .order_by(ExceptionRule::id)
             .get()
-            .await?
-        {
-            exceptions.push(rule.to_data().await?);
+            .await?;
+        let exception_ranges = if rules.is_empty() {
+            Vec::new()
+        } else {
+            ExceptionRange::query()
+                .filter(ExceptionRange::exception_rule_id.is_in(rules.iter().map(|rule| rule.id)))
+                .order_by(ExceptionRange::position)
+                .order_by(ExceptionRange::id)
+                .get()
+                .await?
+        };
+        let mut by_rule: HashMap<i64, Vec<&ExceptionRange>> = HashMap::new();
+        for range in &exception_ranges {
+            by_rule.entry(range.exception_rule_id).or_default().push(range);
         }
+        let exceptions = rules
+            .iter()
+            .map(|rule| rule.data_with(by_rule.remove(&rule.id).unwrap_or_default().into_iter()))
+            .collect::<Result<Vec<_>, _>>()?;
         Ok(CalendarData {
             timezone: self.timezone.clone(),
             label: self.label.clone(),
@@ -103,5 +137,26 @@ impl CalendarFactory {
             owner_id: fake.number(1_i64..=1_000_000),
             key: "default",
         })
+    }
+
+    /// Owned by `owner` (the PHP `forOwner`).
+    #[must_use]
+    pub fn for_owner<M: HasOpeningHours>(self, owner: &M) -> Self {
+        let (kind, id) = (M::META.morph.to_owned(), *M::META.key.get(owner));
+        self.state(move |calendar, _| calendar.owner_type(kind.clone()).owner_id(id))
+    }
+
+    /// In `timezone` (`None` defers to the owner, then the config).
+    #[must_use]
+    pub fn timezone(self, timezone: Option<&str>) -> Self {
+        let timezone = timezone.map(str::to_owned);
+        self.state(move |calendar, _| calendar.timezone(timezone.clone()))
+    }
+
+    /// Under the calendar key `key`.
+    #[must_use]
+    pub fn key(self, key: &str) -> Self {
+        let key = key.to_owned();
+        self.state(move |calendar, _| calendar.key(key.clone()))
     }
 }

@@ -2,9 +2,10 @@ use laravel::model::{BelongsTo, Changes, Draft, Faker, Hooks, IntoCreate, create
 use laravel::time::Timestamp;
 use serde_json::Value;
 
+use crate::enums::Weekday;
 use crate::error::OpeningHoursError;
 use crate::models::{Schedule, guard_range, time_range};
-use crate::values::TimeRange;
+use crate::values::{Time, TimeRange};
 
 /// One range of a weekly schedule (`opening_hours_schedule_ranges`). A value row, replaced
 /// wholesale on sync. A direct write refuses impossible minutes and weekdays.
@@ -85,5 +86,17 @@ impl ScheduleRangeFactory {
             start_minute: 540,
             end_minute: 1020,
         })
+    }
+
+    /// On `weekday`.
+    #[must_use]
+    pub fn on(self, weekday: Weekday) -> Self {
+        self.state(move |range, _| range.weekday(weekday.iso()))
+    }
+
+    /// From `start` to `end`.
+    #[must_use]
+    pub fn between(self, start: Time, end: Time) -> Self {
+        self.state(move |range, _| range.start_minute(start.minutes()).end_minute(end.minutes()))
     }
 }

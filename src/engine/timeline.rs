@@ -10,6 +10,10 @@ use crate::values::{LocalDate, TimeRange};
 /// Days memoised per timeline.
 pub const MEMO_SIZE: usize = 512;
 
+/// The longest scan in local days, whatever a caller asks for: the `search_days` setting's
+/// maximum (the PHP twin's `PeriodTimeline::MAX_SCAN_DAYS`).
+pub const MAX_SCAN_DAYS: i64 = 3660;
+
 /// One range of one day as concrete instants `[start, end)`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RawPeriod {
@@ -170,6 +174,7 @@ impl PeriodTimeline {
     /// Runs ending after `from`, in order, over the next `limit_days` days. `visit` returns
     /// `true` to stop. A run reaching the scan edge is clipped to it with `ends_after_scan`.
     pub fn forward(&self, from: i64, limit_days: i64, mut visit: impl FnMut(Run) -> bool) {
+        let limit_days = limit_days.min(MAX_SCAN_DAYS);
         // Two days back: an overnight range reaches the next day, or past a skipped one
         // (Pacific/Apia 2011-12-30) the day after it.
         let first_day = self.clock.local_epoch_day(from).saturating_sub(2);
@@ -221,7 +226,7 @@ impl PeriodTimeline {
         self.clock.boundary_at(
             self.clock
                 .local_epoch_day(from)
-                .saturating_add(limit_days)
+                .saturating_add(limit_days.min(MAX_SCAN_DAYS))
                 .saturating_add(1),
             0,
         )
@@ -231,6 +236,7 @@ impl PeriodTimeline {
     /// returns `true` to stop. A run reaching back past the scan edge is clipped to it with
     /// `starts_before_scan`.
     pub fn backward(&self, from: i64, limit_days: i64, mut visit: impl FnMut(Run) -> bool) {
+        let limit_days = limit_days.min(MAX_SCAN_DAYS);
         let high_day = self.clock.local_epoch_day(from);
         let mut last_yielded_start = i64::MAX;
         let mut window = 7.min(limit_days);

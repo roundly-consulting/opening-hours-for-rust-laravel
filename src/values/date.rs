@@ -3,7 +3,9 @@
 use std::cmp::Ordering;
 use std::fmt;
 
+use laravel::time::Timestamp;
 use laravel::time::civil;
+use laravel::time::tz::TimeZone;
 
 use crate::enums::Weekday;
 use crate::error::OpeningHoursError;
@@ -105,6 +107,18 @@ impl LocalDate {
     #[must_use]
     pub fn is_valid(value: &str) -> bool {
         Self::parse(value).is_ok()
+    }
+
+    /// Today in `zone` (the testing clock when one is frozen).
+    #[must_use]
+    pub fn today(zone: &TimeZone) -> Self {
+        Self::from_timestamp(crate::support::time::timestamp(crate::support::time::now()), zone)
+    }
+
+    /// The local date of `at` in `zone` (the PHP `fromDateTime`).
+    #[must_use]
+    pub fn from_timestamp(at: Timestamp, zone: &TimeZone) -> Self {
+        Self::from_civil(at.to_zoned_datetime(zone.clone()).date())
     }
 
     /// The date of a jiff civil date.

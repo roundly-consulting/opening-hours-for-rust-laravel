@@ -35,6 +35,12 @@ pub(crate) fn time_range(
     )
 }
 
+/// The stored date of `date` (jiff's years −9999…9999; a later year is stored as the last day
+/// jiff knows).
+pub(crate) fn civil(date: crate::values::LocalDate) -> laravel::time::civil::Date {
+    date.to_civil().unwrap_or(laravel::time::civil::Date::MAX)
+}
+
 /// A range row refuses impossible values on a direct write (the validator is bypassed there),
 /// like the PHP twin's `GuardsRangeInvariants`.
 pub(crate) fn guard_range(start: i64, end: i64, weekday: Option<i64>) -> Result<(), OpeningHoursError> {

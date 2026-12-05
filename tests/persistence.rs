@@ -156,7 +156,7 @@ async fn it_edits_the_current_definition_optimistically(_app: Application) -> la
     let hours = clinic
         .edit_opening_hours(None)
         .await?
-        .closed("2026-12-24", None, Some("Eve"), false)?
+        .closed("2026-12-24", None, Some("Eve"), false, None)?
         .save()
         .await?;
     assert_eq!(hours.revision(), Some(2));

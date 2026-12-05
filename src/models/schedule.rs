@@ -7,7 +7,7 @@ use serde_json::Value;
 use crate::data::{ScheduleData, WeekData};
 use crate::enums::Recurrence;
 use crate::error::OpeningHoursError;
-use crate::models::{Calendar, ScheduleRange};
+use crate::models::{Calendar, ScheduleRange, civil};
 use crate::values::{AbsoluteWindow, DateWindow, LocalDate, YearlyWindow};
 
 /// A weekly schedule of a calendar (`opening_hours_schedules`); without a window it is the base
@@ -88,15 +88,23 @@ impl Schedule {
     ///
     /// A database error, or a stored row that no longer forms a valid range.
     pub async fn to_data(&self) -> Result<ScheduleData, OpeningHoursError> {
-        let mut week: Vec<(i64, Vec<crate::values::TimeRange>)> = Vec::new();
-        for range in ScheduleRange::query()
+        let ranges = ScheduleRange::query()
             .filter(ScheduleRange::schedule_id.eq(self.id))
             .order_by(ScheduleRange::weekday)
             .order_by(ScheduleRange::position)
             .order_by(ScheduleRange::id)
             .get()
-            .await?
-        {
+            .await?;
+        self.data_with(ranges.iter())
+    }
+
+    /// The schedule with `ranges`, its own rows read already (in weekday, position, id order).
+    pub(crate) fn data_with<'a>(
+        &self,
+        ranges: impl Iterator<Item = &'a ScheduleRange>,
+    ) -> Result<ScheduleData, OpeningHoursError> {
+        let mut week: Vec<(i64, Vec<crate::values::TimeRange>)> = Vec::new();
+        for range in ranges {
             let time_range = range.to_time_range()?;
             match week.iter_mut().find(|(day, _)| *day == range.weekday) {
                 Some((_, ranges)) => ranges.push(time_range),
@@ -121,6 +129,37 @@ impl ScheduleFactory {
     fn definition(_fake: &mut Faker) -> impl IntoCreate<Schedule> {
         create!(Schedule {
             calendar: Calendar::factory(),
+        })
+    }
+
+    /// The base schedule: no window.
+    #[must_use]
+    pub fn base(self) -> Self {
+        self.state(|schedule, _| {
+            schedule
+                .recurrence(Recurrence::None)
+                .effective_from(None::<Date>)
+                .effective_until(None::<Date>)
+        })
+    }
+
+    /// Valid within `window` (a yearly window is stored in the year 2000), at `priority`.
+    #[must_use]
+    pub fn seasonal(self, window: DateWindow, priority: i64) -> Self {
+        let (recurrence, from, until) = match window {
+            DateWindow::Yearly(window) => (
+                Recurrence::Yearly,
+                Some(window.from.to_date_in(2000, false)),
+                Some(window.until.to_date_in(2000, true)),
+            ),
+            DateWindow::Absolute(window) => (Recurrence::None, window.from, window.until),
+        };
+        self.state(move |schedule, _| {
+            schedule
+                .recurrence(recurrence)
+                .effective_from(from.map(civil))
+                .effective_until(until.map(civil))
+                .priority(priority)
         })
     }
 }

@@ -449,8 +449,8 @@ impl CalendarBuilder {
         self
     }
 
-    /// Custom hours on a date or date span (`Y-m-d`), or every year (`m-d`, or `yearly`). No
-    /// ranges means closed.
+    /// Custom hours on a date or date span (`Y-m-d`), or every year (`m-d`, or `yearly`), with
+    /// optional `meta`. No ranges means closed.
     ///
     /// # Errors
     ///
@@ -462,9 +462,12 @@ impl CalendarBuilder {
         ranges: &[&str],
         label: Option<&str>,
         yearly: bool,
+        meta: Option<Value>,
     ) -> Result<Self, OpeningHoursError> {
-        self.exceptions
-            .push(ExceptionData::make(from, until, ranges, label, yearly)?);
+        self.exceptions.push(crate::handle::with_meta(
+            ExceptionData::make(from, until, ranges, label, yearly)?,
+            meta,
+        ));
         Ok(self)
     }
 
@@ -475,7 +478,7 @@ impl CalendarBuilder {
         self
     }
 
-    /// Closed on a date, a date span or every year.
+    /// Closed on a date, a date span or every year, with optional `meta`.
     ///
     /// # Errors
     ///
@@ -486,11 +489,12 @@ impl CalendarBuilder {
         until: Option<&str>,
         label: Option<&str>,
         yearly: bool,
+        meta: Option<Value>,
     ) -> Result<Self, OpeningHoursError> {
-        self.exception(from, until, &[], label, yearly)
+        self.exception(from, until, &[], label, yearly, meta)
     }
 
-    /// Closed every year `from` … `until` (`m-d`).
+    /// Closed every year `from` … `until` (`m-d`), with optional `meta`.
     ///
     /// # Errors
     ///
@@ -500,8 +504,9 @@ impl CalendarBuilder {
         from: &str,
         until: Option<&str>,
         label: Option<&str>,
+        meta: Option<Value>,
     ) -> Result<Self, OpeningHoursError> {
-        self.exception(from, until, &[], label, true)
+        self.exception(from, until, &[], label, true, meta)
     }
 
     /// Removes the stored exception `id`.

@@ -208,7 +208,10 @@ impl OpeningHoursApi for OpeningHoursManager {
     }
 
     async fn definition_data(&self, calendar: &Calendar) -> Result<CalendarData, OpeningHoursError> {
-        Ok(definition(calendar).await?.data.clone())
+        // A model edit rolls the stored revision but can't reach the value in hand: read the
+        // header again so the memo and the cache are asked for the current revision.
+        let stored = Calendar::query().find(calendar.id).await?;
+        Ok(definition(stored.as_ref().unwrap_or(calendar)).await?.data.clone())
     }
 
     async fn add_exception(

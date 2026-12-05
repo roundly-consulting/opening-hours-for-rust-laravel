@@ -172,6 +172,12 @@ impl WeekHours {
             })
     }
 
+    /// Each weekday with its hours, in week order (the PHP `keyed()`: `monday` … `sunday` keys).
+    #[must_use]
+    pub fn keyed(&self) -> Vec<(Weekday, DayHours)> {
+        self.days.iter().map(|day| (day.weekday, day.clone())).collect()
+    }
+
     /// The same week, starting on `first`.
     #[must_use]
     pub fn starting_on(&self, first: Weekday) -> Self {

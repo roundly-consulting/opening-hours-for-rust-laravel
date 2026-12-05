@@ -39,9 +39,9 @@ fn it_builds_the_same_definition_as_the_equivalent_json() -> Result {
                 .priority(10)
                 .weekdays(&["07:00-14:00"])
         })?
-        .closed("2026-12-24", Some("2026-12-26"), Some("Christmas"), false)?
-        .closed_yearly("01-01", None, Some("New Year"))?
-        .exception("2026-10-17", None, &["10:00-12:00"], Some("Short day"), false)?
+        .closed("2026-12-24", Some("2026-12-26"), Some("Christmas"), false, None)?
+        .closed_yearly("01-01", None, Some("New Year"), None)?
+        .exception("2026-10-17", None, &["10:00-12:00"], Some("Short day"), false, None)?
         .to_data();
     let both = ["08:00-12:00", "13:00-17:00"];
     let summer = ["07:00-14:00"];
@@ -213,8 +213,8 @@ async fn it_builds_an_in_memory_calendar_detached_from_any_owner() -> Result {
     let hours = CalendarBuilder::new()
         .timezone(Some("Europe/Bratislava"))
         .base_schedule_with(ScheduleBuilder::new().monday(&["09:00-12:00"])?.to_data()?)
-        .exception("2026-09-28", None, &["10:00-11:00"], None, false)?
-        .exception("12-24", Some("12-26"), &[], None, true)?
+        .exception("2026-09-28", None, &["10:00-11:00"], None, false, None)?
+        .exception("12-24", Some("12-26"), &[], None, true, None)?
         .expect_revision(3)
         .ignore_concurrent_changes()
         .save()

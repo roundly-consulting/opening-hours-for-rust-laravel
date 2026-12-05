@@ -7,8 +7,8 @@ use serde_json::Value;
 use crate::data::ExceptionData;
 use crate::enums::Recurrence;
 use crate::error::OpeningHoursError;
-use crate::models::{Calendar, ExceptionRange};
-use crate::values::{AbsoluteWindow, DateWindow, LocalDate, YearlyWindow};
+use crate::models::{Calendar, ExceptionRange, civil};
+use crate::values::{AbsoluteWindow, DateWindow, LocalDate, MonthDay, YearlyWindow};
 
 /// A stored exception (`opening_hours_exception_rules`): closed or custom hours on a date, a
 /// span, or every year (yearly rules use the year 2000). Soft-deleted.
@@ -89,8 +89,16 @@ impl ExceptionRule {
             .order_by(ExceptionRange::position)
             .order_by(ExceptionRange::id)
             .get()
-            .await?
-            .iter()
+            .await?;
+        self.data_with(ranges.iter())
+    }
+
+    /// The exception with `ranges`, its own rows read already (in position, id order).
+    pub(crate) fn data_with<'a>(
+        &self,
+        ranges: impl Iterator<Item = &'a ExceptionRange>,
+    ) -> Result<ExceptionData, OpeningHoursError> {
+        let ranges = ranges
             .map(ExceptionRange::to_time_range)
             .collect::<Result<Vec<_>, _>>()?;
         let mut data = ExceptionData::new(self.window()?, ranges);
@@ -137,5 +145,26 @@ impl ExceptionRuleFactory {
             starts_on: date(2026, 12, 24),
             ends_on: date(2026, 12, 24),
         })
+    }
+
+    /// Closed: no ranges (the default).
+    #[must_use]
+    pub const fn closed(self) -> Self {
+        self
+    }
+
+    /// On `from` … `until` (`from` alone when `None`).
+    #[must_use]
+    pub fn on(self, from: LocalDate, until: Option<LocalDate>) -> Self {
+        let (from, until) = (civil(from), civil(until.unwrap_or(from)));
+        self.state(move |rule, _| rule.recurrence(Recurrence::None).starts_on(from).ends_on(until))
+    }
+
+    /// Every year `from` … `until` (`from` alone when `None`), stored in the year 2000.
+    #[must_use]
+    pub fn yearly(self, from: MonthDay, until: Option<MonthDay>) -> Self {
+        let starts = civil(from.to_date_in(2000, false));
+        let ends = civil(until.unwrap_or(from).to_date_in(2000, true));
+        self.state(move |rule, _| rule.recurrence(Recurrence::Yearly).starts_on(starts).ends_on(ends))
     }
 }

@@ -24,7 +24,9 @@ impl AddOpenTime {
     ) -> Result<ZonedDateTime, OpeningHoursError> {
         let start = from.as_second();
         // PHP floors the interval's total seconds.
-        let mut remaining = duration.as_secs() - i64::from(duration.subsec_nanos() < 0);
+        let mut remaining = duration
+            .as_secs()
+            .saturating_sub(i64::from(duration.subsec_nanos() < 0));
         if remaining <= 0 {
             return Ok(hours.instant(start));
         }

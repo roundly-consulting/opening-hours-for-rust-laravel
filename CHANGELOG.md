@@ -23,3 +23,21 @@ All notable changes to `opening-hours-for-rust-laravel` are documented in this f
   `opening-hours:materialize` commands.
 - Status, calendar, day and slot resources, validation rule functions, en and sk messages, and
   `OpeningHoursFake`.
+- The PHP twin's factory states (`for_owner`, `timezone`, `key`, `base`, `seasonal`, `on`,
+  `between`, `closed`, `yearly`), `SlotCollection::available` / `group_by_date`, an optional
+  `meta` on the exceptions handle's and the builder's exception methods, `LocalDate::today` /
+  `from_timestamp` and `WeekHours::keyed`.
+
+### Fixed
+
+- A fixed-offset zone no longer shares the UTC wall clock; it is named `+02:00`, as in PHP.
+- A `search_days` argument is capped at 3660 days, so a huge value can't hang a request.
+- `TableBusyPeriodProvider` reads stored dates outside 1900–2200 (an open-ended `9999-12-31`
+  booking stays busy).
+- `add_open_time` with `SignedDuration::MIN` returns the start instead of panicking.
+- A stored definition loads in four queries instead of one per schedule and exception.
+- `definition_data` reads the stored revision, so a `Calendar` edited with `update!` gets the
+  current definition.
+- A discarded cached definition and a failing cache read are logged at `debug`.
+- Setting values no longer convert from `&str` (that conversion could panic), and comments and
+  command hints name the real `OPENING_HOURS_*` variables.

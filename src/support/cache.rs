@@ -57,14 +57,22 @@ async fn get_unboxed(calendar_id: i64, revision: i64) -> Option<CalendarData> {
     let key = key(&config, calendar_id, revision);
     let payload = match read(&config, &key).await {
         Ok(None) => return None,
-        Ok(Some(payload)) => Some(payload),
-        Err(_) => None,
+        Ok(Some(payload)) => payload,
+        Err(error) => {
+            // A failing store is a miss, never an error: the definition is read from the rows.
+            tracing::debug!(key = %key, error = %error, "opening-hours: could not read a cached definition");
+            return None;
+        }
     };
-    if let Some(data) = payload.and_then(|payload| CalendarData::from_trusted_json(&payload).ok()) {
-        return Some(data);
+    match CalendarData::from_trusted_json(&payload) {
+        Ok(data) => Some(data),
+        Err(error) => {
+            // A corrupt or foreign payload is a cache miss, never an error (the PHP twin's log line).
+            let _ = forget_key(&config, &key).await;
+            tracing::debug!(key = %key, error = %error, "opening-hours: discarded an unreadable cached definition");
+            None
+        }
     }
-    let _ = forget_key(&config, &key).await;
-    None
 }
 
 /// Stores a definition (best effort: a cache failure never fails a read).

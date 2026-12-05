@@ -71,11 +71,11 @@ async fn it_records_writes_without_touching_the_database_or_firing_events(app: A
         .await?;
     let rule = api
         .exceptions(&clinic, None)
-        .open("2026-12-31", &["09:00-13:00"], None, Some("NYE"), false)
+        .open("2026-12-31", &["09:00-13:00"], None, Some("NYE"), false, None)
         .await?;
     let yearly = api
         .exceptions(&clinic, Some("pickup"))
-        .closed("12-25", None, None, false)
+        .closed("12-25", None, None, false, None)
         .await?;
     assert!(hours.is_open_at(at("2026-09-29 09:30")));
     assert_eq!(timezone::name(hours.timezone()), "Europe/Bratislava");
@@ -139,20 +139,20 @@ async fn it_refuses_every_write_the_real_manager_refuses(app: Application) -> la
     let handle = api.exceptions(&clinic, None);
     assert!(
         handle
-            .open("2026-12-31", &["09:00-13:00", "10:00-11:00"], None, None, false)
+            .open("2026-12-31", &["09:00-13:00", "10:00-11:00"], None, None, false, None)
             .await
             .is_err()
     );
-    assert!(handle.closed("2026-12-24", None, None, false).await.is_err());
+    assert!(handle.closed("2026-12-24", None, None, false, None).await.is_err());
     assert!(
         handle
-            .closed("2026-12-25", None, Some(&"x".repeat(300)), false)
+            .closed("2026-12-25", None, Some(&"x".repeat(300)), false, None)
             .await
             .is_err()
     );
     let missing = api.exceptions(&bare, None);
     assert!(matches!(
-        missing.closed("2026-12-25", None, None, false).await,
+        missing.closed("2026-12-25", None, None, false, None).await,
         Err(OpeningHoursError::CalendarNotFound { .. })
     ));
     assert!(matches!(
@@ -324,7 +324,7 @@ async fn the_assertions_see_the_trait_the_builder_and_the_cascade(app: Applicati
         .await?
         .edit(&other, None)
         .await?
-        .closed("2026-12-24", None, None, false)?
+        .closed("2026-12-24", None, None, false, None)?
         .save()
         .await?;
     fake.assert_synced(&clinic, None);
@@ -350,7 +350,7 @@ async fn the_assertions_see_the_trait_the_builder_and_the_cascade(app: Applicati
     panics(|| fake.assert_nothing_refreshed());
 
     let handle = opening_hours().await?.exceptions(&clinic, None);
-    handle.closed("2026-12-31", None, Some("NYE"), false).await?;
+    handle.closed("2026-12-31", None, Some("NYE"), false, None).await?;
     fake.assert_exception_added(&clinic, None);
     fake.assert_exception_added_with(&clinic, None, |exception| exception.label.as_deref() == Some("NYE"));
     panics(|| fake.assert_exception_added(&other, None));

@@ -8,5 +8,5 @@ mod wall_clock;
 
 pub use coverage::{WEEK_MINUTES, WeekCoverage};
 pub use definition::{DayPlan, DayResolver, Definition};
-pub use timeline::{MEMO_SIZE, PeriodTimeline, RawPeriod, Run};
+pub use timeline::{MAX_SCAN_DAYS, MEMO_SIZE, PeriodTimeline, RawPeriod, Run};
 pub use wall_clock::WallClock;
