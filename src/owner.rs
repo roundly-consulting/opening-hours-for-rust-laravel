@@ -10,7 +10,7 @@ use std::sync::{Arc, RwLock};
 
 use laravel::model::Model;
 use laravel::time::{SignedDuration, Timestamp, ZonedDateTime};
-use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
+use package_toolkit_for_rust_laravel::reference::ModelRef;
 
 use crate::builders::CalendarBuilder;
 use crate::data::CalendarData;
@@ -43,14 +43,12 @@ impl OpeningHoursOwner for ModelRef {
     }
 }
 
-/// The integer key of an owner (the morph columns are `bigint`).
+/// The integer key of an owner (the morph columns are `bigint`); a string key only in its
+/// canonical form, so `"05"` never aliases owner `5`.
 pub(crate) fn owner_key(owner: &ModelRef) -> Result<i64, OpeningHoursError> {
-    match &owner.id {
-        RefKey::Int(id) => Ok(*id),
-        RefKey::String(id) => id.trim().parse::<i64>().map_err(|_| OpeningHoursError::NotAnOwner {
-            owner: owner.kind.clone(),
-        }),
-    }
+    owner.int_key().ok_or_else(|| OpeningHoursError::NotAnOwner {
+        owner: owner.kind.clone(),
+    })
 }
 
 /// A host model with opening hours. Override the hooks as needed; every other method goes
@@ -283,7 +281,7 @@ fn load<M: HasOpeningHours>(id: i64, with_trashed: bool) -> Boxed<Option<OwnerSn
 
 /// The registered owners, or an empty registry outside an application.
 pub(crate) async fn owners() -> Arc<Owners> {
-    match laravel::resolve::<Owners>().await {
+    match package_toolkit_for_rust_laravel::app::resolve::<Owners>().await {
         Ok(owners) => Arc::from(owners),
         Err(_) => Arc::new(Owners::default()),
     }

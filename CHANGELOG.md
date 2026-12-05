@@ -23,6 +23,8 @@ All notable changes to `opening-hours-for-rust-laravel` are documented in this f
   `opening-hours:materialize` commands.
 - Status, calendar, day and slot resources, validation rule functions, en and sk messages, and
   `OpeningHoursFake`.
+- `ValidOpeningHours` and `ValidTimeRange` rule objects for `#[validate(...)]` (PHP's rules).
+- `ModelRef`, `RefKey`, `async_trait` and the enum `Helpers` re-exported at the crate root.
 - The PHP twin's factory states (`for_owner`, `timezone`, `key`, `base`, `seasonal`, `on`,
   `between`, `closed`, `yearly`), `SlotCollection::available` / `group_by_date`, an optional
   `meta` on the exceptions handle's and the builder's exception methods, `LocalDate::today` /
@@ -41,3 +43,7 @@ All notable changes to `opening-hours-for-rust-laravel` are documented in this f
 - A discarded cached definition and a failing cache read are logged at `debug`.
 - Setting values no longer convert from `&str` (that conversion could panic), and comments and
   command hints name the real `OPENING_HOURS_*` variables.
+- `opening_hours()` and the owner/memo lookups return an error outside an application instead of
+  panicking.
+- Owner keys given as strings must be canonical: `"05"`, `"+5"` and `" 5"` no longer name owner 5
+  (API and `opening-hours:show`).

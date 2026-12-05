@@ -57,7 +57,7 @@ impl DefinitionMemo {
 
 /// The application's memo, or a throwaway one outside an application.
 pub(crate) async fn memo() -> Arc<DefinitionMemo> {
-    match laravel::resolve::<DefinitionMemo>().await {
+    match package_toolkit_for_rust_laravel::app::resolve::<DefinitionMemo>().await {
         Ok(memo) => Arc::from(memo),
         Err(_) => Arc::new(DefinitionMemo::default()),
     }

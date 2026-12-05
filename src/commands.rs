@@ -102,7 +102,7 @@ async fn load_owner(owner: &str, id: &str) -> Result<OwnerSnapshot, OpeningHours
         owner: owner.to_owned(),
         id: id.to_owned(),
     };
-    let key = id.trim().parse::<i64>().map_err(|_| not_found())?;
+    let key = package_toolkit_for_rust_laravel::reference::parse_int_key(id).ok_or_else(not_found)?;
     registry.load(owner, key, false).await?.ok_or_else(not_found)
 }
 

@@ -54,11 +54,19 @@ pub use manager::OpeningHoursManager;
 pub use opening_hours::OpeningHours;
 pub use owner::{HasOpeningHours, OpeningHoursOwner, Owners};
 pub use provider::OpeningHoursServiceProvider;
+pub use rules::{ValidOpeningHours, ValidTimeRange};
 pub use scopes::{open_at_condition, open_throughout_condition};
 pub use support::memo::DefinitionMemo;
 pub use support::time::iso;
 pub use support::timezone;
 pub use validation::{Violation, ViolationList};
+
+/// The enum helpers (`label()`, `to_options()`) every public enum here derives.
+pub use enums_for_rust_laravel::Helpers;
+/// For your own [`DynamicExceptionProvider`] and availability sources.
+pub use package_toolkit_for_rust_laravel::async_trait;
+/// Host references: a bare [`ModelRef`] is an owner too.
+pub use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
 
 /// The translation namespace: `opening-hours::messages.closed`.
 pub const NAMESPACE: &str = "opening-hours";

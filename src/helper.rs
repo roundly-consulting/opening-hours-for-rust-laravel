@@ -13,9 +13,10 @@ use crate::error::OpeningHoursError;
 ///
 /// # Errors
 ///
-/// When the provider isn't registered.
+/// [`NoApplication`](package_toolkit_for_rust_laravel::app::NoApplication) outside a running
+/// application, or when the provider isn't registered.
 pub async fn opening_hours() -> laravel::Result<Inject<dyn OpeningHoursApi>> {
-    laravel::resolve::<dyn OpeningHoursApi>().await
+    package_toolkit_for_rust_laravel::app::resolve::<dyn OpeningHoursApi>().await
 }
 
 /// [`opening_hours`], with the package error.
