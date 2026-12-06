@@ -31,9 +31,14 @@ pub struct OpeningHoursConfig {
     pub default_calendar: Name,
 
     /// The timezone a calendar is evaluated in when neither the calendar nor its owner names
-    /// one (`OPENING_HOURS_TIMEZONE`; unset = UTC). IANA identifiers only.
+    /// one (`OPENING_HOURS_TIMEZONE`; unset = the app timezone). IANA identifiers only.
     #[env("OPENING_HOURS_TIMEZONE", default = Name::unset())]
     pub timezone: Name,
+
+    /// The app timezone, the last fallback before UTC (`APP_TIMEZONE`, PHP `app.timezone`; unset =
+    /// UTC). IANA identifiers only.
+    #[env("APP_TIMEZONE", default = Name::unset())]
+    pub app_timezone: Name,
 
     /// The first day of the week (`OPENING_HOURS_FIRST_DAY_OF_WEEK`: `monday` … `sunday`).
     #[env("OPENING_HOURS_FIRST_DAY_OF_WEEK", default = FirstDay(Weekday::Monday))]
@@ -177,12 +182,12 @@ impl OpeningHoursConfig {
                 self.key_type
             ));
         }
-        if let Some(timezone) = self.timezone.get()
-            && !crate::support::timezone::is_valid(timezone)
-        {
-            return Err(format!(
-                "Timezone [{timezone}] is not a valid IANA timezone identifier."
-            ));
+        for timezone in [self.timezone.get(), self.app_timezone.get()].into_iter().flatten() {
+            if !crate::support::timezone::is_valid(timezone) {
+                return Err(format!(
+                    "Timezone [{timezone}] is not a valid IANA timezone identifier."
+                ));
+            }
         }
         Ok(())
     }
@@ -206,7 +211,7 @@ impl OpeningHoursConfig {
     #[must_use]
     pub fn settings(&self) -> Settings {
         Settings {
-            timezone: self.timezone.get().map(str::to_owned),
+            timezone: self.timezone.get().or(self.app_timezone.get()).map(str::to_owned),
             first_day_of_week: self.first_day_of_week.0,
             search_days: self.search_days.get(),
             max_query_days: self.max_query_days.get(),
@@ -268,7 +273,7 @@ impl Default for Limits {
 /// through the manager, the PHP twin's defaults otherwise.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
-    /// The fallback timezone (UTC when `None`).
+    /// The fallback timezone: `OPENING_HOURS_TIMEZONE`, else `APP_TIMEZONE` (UTC when `None`).
     pub timezone: Option<String>,
     /// The first day of the week.
     pub first_day_of_week: Weekday,

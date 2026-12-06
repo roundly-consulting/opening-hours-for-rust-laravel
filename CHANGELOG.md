@@ -25,6 +25,8 @@ All notable changes to `opening-hours-for-rust-laravel` are documented in this f
   `OpeningHoursFake`.
 - `ValidOpeningHours` and `ValidTimeRange` rule objects for `#[validate(...)]` (PHP's rules).
 - `ModelRef`, `RefKey`, `async_trait` and the enum `Helpers` re-exported at the crate root.
+- `APP_TIMEZONE` is the timezone fallback after `OPENING_HOURS_TIMEZONE` (PHP's `app.timezone`), then
+  UTC; an invalid name stops the boot.
 - The PHP twin's factory states (`for_owner`, `timezone`, `key`, `base`, `seasonal`, `on`,
   `between`, `closed`, `yearly`), `SlotCollection::available` / `group_by_date`, an optional
   `meta` on the exceptions handle's and the builder's exception methods, `LocalDate::today` /

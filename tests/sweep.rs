@@ -4,7 +4,7 @@ mod common;
 
 use common::{clinic, create, data};
 use laravel::testing::prelude::*;
-use opening_hours_for_rust_laravel::{ModelRef, OpeningHoursError, opening_hours};
+use opening_hours_for_rust_laravel::{HasOpeningHours, ModelRef, OpeningHoursError, opening_hours, timezone};
 use package_toolkit_for_rust_laravel::app::NoApplication;
 use serde_json::json;
 
@@ -132,4 +132,45 @@ mod rules {
         assert!(bag.len() >= 2, "{bag:?}");
         assert!(bag.keys().all(|key| key.starts_with("opening_hours.")), "{bag:?}");
     }
+}
+
+fn app_in_bratislava() -> Application {
+    common::create_with(&[("APP_TIMEZONE", "Europe/Bratislava")])
+}
+
+fn app_and_package_zones() -> Application {
+    common::create_with(&[
+        ("APP_TIMEZONE", "Europe/Bratislava"),
+        ("OPENING_HOURS_TIMEZONE", "Asia/Tokyo"),
+    ])
+}
+
+async fn fallback_zone() -> laravel::Result<String> {
+    let plain = common::plain().await?;
+    plain.set_opening_hours(data(&json!({"week": {}})), None, None).await?;
+    Ok(timezone::name(plain.opening_hours(None).await?.timezone()))
+}
+
+#[laravel::test(app = app_in_bratislava)]
+async fn the_app_timezone_is_the_last_configured_fallback(_app: Application) -> laravel::Result<()> {
+    assert_eq!(fallback_zone().await?, "Europe/Bratislava");
+    Ok(())
+}
+
+#[laravel::test(app = app_and_package_zones)]
+async fn the_package_timezone_wins_over_the_app_timezone(_app: Application) -> laravel::Result<()> {
+    assert_eq!(fallback_zone().await?, "Asia/Tokyo");
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_invalid_app_timezone_stops_the_boot() {
+    let error = common::configure()
+        .with_env("APP_TIMEZONE", "Mars/Olympus")
+        .create()
+        .boot()
+        .await
+        .err()
+        .map_or_default(|error| error.to_string());
+    assert!(error.contains("Mars/Olympus"), "{error}");
 }
