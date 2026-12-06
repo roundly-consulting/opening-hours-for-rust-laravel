@@ -1,5 +1,8 @@
 //! The `opening-hours:*` commands (the PHP `CommandsTest`).
 
+// Integer owner keys; `tests/string_keys.rs` covers the `uuid-keys` / `ulid-keys` builds.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use common::{at, at_in, clinic, clinic_in, create, create_with, data};

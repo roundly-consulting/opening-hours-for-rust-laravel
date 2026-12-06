@@ -1,6 +1,9 @@
 //! Storing and reading calendars through the owner trait (the PHP `HasOpeningHoursTest` and
 //! `SyncCalendarActionTest`).
 
+// Integer owner keys; `tests/string_keys.rs` covers the `uuid-keys` / `ulid-keys` builds.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use common::{Clinic, HolidayClinic, at, clinic, clinic_in, create, create_with, data, plain, r};

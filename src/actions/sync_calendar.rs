@@ -53,7 +53,7 @@ impl SyncCalendar {
     }
 }
 
-async fn find(owner_type: &str, owner_id: i64, key: &str) -> Result<Option<Calendar>, OpeningHoursError> {
+async fn find(owner_type: &str, owner_id: crate::HostKey, key: &str) -> Result<Option<Calendar>, OpeningHoursError> {
     Ok(Calendar::query()
         .filter(Calendar::for_owner(owner_type, owner_id) & Calendar::key.eq(key))
         .first()
@@ -62,7 +62,7 @@ async fn find(owner_type: &str, owner_id: i64, key: &str) -> Result<Option<Calen
 
 async fn write(
     owner_type: &str,
-    owner_id: i64,
+    owner_id: crate::HostKey,
     data: &CalendarData,
     key: &str,
     expected_revision: Option<i64>,
@@ -102,12 +102,20 @@ type Boxed<T> = std::pin::Pin<Box<dyn Future<Output = T> + Send>>;
 /// savepoint, so the refused insert doesn't abort the transaction on PostgreSQL).
 // Boxed: the nested transaction's future is `Send` only for concrete lifetimes, which the API's
 // `async_trait` futures can't name.
-fn create_or_first(owner_type: &str, owner_id: i64, key: &str) -> Boxed<Result<(i64, bool), OpeningHoursError>> {
+fn create_or_first(
+    owner_type: &str,
+    owner_id: crate::HostKey,
+    key: &str,
+) -> Boxed<Result<(i64, bool), OpeningHoursError>> {
     let (owner_type, key) = (owner_type.to_owned(), key.to_owned());
     Box::pin(async move { create_or_first_unboxed(&owner_type, owner_id, &key).await })
 }
 
-async fn create_or_first_unboxed(owner_type: &str, owner_id: i64, key: &str) -> Result<(i64, bool), OpeningHoursError> {
+async fn create_or_first_unboxed(
+    owner_type: &str,
+    owner_id: crate::HostKey,
+    key: &str,
+) -> Result<(i64, bool), OpeningHoursError> {
     let (kind, name) = (owner_type.to_owned(), key.to_owned());
     let created = db::transaction(async move |_tx| {
         create!(Calendar {

@@ -1,5 +1,8 @@
 //! Bookings read from a host table (the PHP `EloquentBusyPeriodProviderTest`).
 
+// Integer owner keys; `tests/string_keys.rs` covers the `uuid-keys` / `ulid-keys` builds.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use common::{at, create, create_with, data};

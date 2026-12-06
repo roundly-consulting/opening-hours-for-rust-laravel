@@ -6,7 +6,13 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("opening_hours_calendars", |table| {
             table.id();
+            // `OPENING_HOURS_KEY_TYPE`: the `uuid-keys` / `ulid-keys` feature picks the columns.
+            #[cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
             table.morphs("owner");
+            #[cfg(feature = "uuid-keys")]
+            table.uuid_morphs("owner");
+            #[cfg(feature = "ulid-keys")]
+            table.ulid_morphs("owner");
             table.string("key").length(64).default("default");
             table.string("label").length(191).nullable();
             // IANA identifier; null defers to the owner hook, then config, then UTC.

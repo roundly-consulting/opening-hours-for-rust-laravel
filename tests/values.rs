@@ -1,5 +1,8 @@
 //! Value objects, error messages and the busy-period sources, beyond what the goldens pin.
 
+// Integer owner keys; `tests/string_keys.rs` covers the `uuid-keys` / `ulid-keys` builds.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use common::at;

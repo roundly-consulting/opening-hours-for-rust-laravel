@@ -2,6 +2,9 @@
 //! the editable calendar, day hours, slots and day texts, in en and sk, with and without meta
 //! (`resources.json`).
 
+// Integer owner keys; `tests/string_keys.rs` covers the `uuid-keys` / `ulid-keys` builds.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use common::at;

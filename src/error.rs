@@ -112,6 +112,13 @@ pub enum OpeningHoursError {
         owner: String,
     },
 
+    /// An owner reference whose key isn't one the `owner_id` columns hold: an integer
+    /// (`OPENING_HOURS_KEY_TYPE=bigint`), or a UUID / ULID with the `uuid-keys` / `ulid-keys`
+    /// feature, each in its canonical spelling (`"05"` is refused, `"5"` names owner 5).
+    #[error("Only {} owner keys are supported, [{}#{}] given.", crate::keys::described(), .0.kind, .0.id)]
+    #[status(422)]
+    UnsupportedKey(package_toolkit_for_rust_laravel::reference::ModelRef),
+
     /// `InvalidOwnerException::notFound()`.
     #[error("No [{owner}] with id [{id}] was found.")]
     #[status(404)]

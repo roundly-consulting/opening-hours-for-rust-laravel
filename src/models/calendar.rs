@@ -19,7 +19,7 @@ pub struct Calendar {
     /// The owner's morph type.
     pub owner_type: String,
     /// The owner's key.
-    pub owner_id: i64,
+    pub owner_id: crate::HostKey,
     /// The calendar key (`default`, `delivery`, …).
     pub key: String,
     /// A label.
@@ -48,7 +48,7 @@ impl Calendar {
 
     /// The calendars of the owner `{owner_type, owner_id}`.
     #[must_use]
-    pub fn for_owner(owner_type: &str, owner_id: i64) -> Condition {
+    pub fn for_owner(owner_type: &str, owner_id: crate::HostKey) -> Condition {
         Self::owner_type.eq(owner_type) & Self::owner_id.eq(owner_id)
     }
 
@@ -134,7 +134,7 @@ impl CalendarFactory {
     fn definition(fake: &mut Faker) -> impl IntoCreate<Calendar> {
         create!(Calendar {
             owner_type: "owner",
-            owner_id: fake.number(1_i64..=1_000_000),
+            owner_id: crate::keys::fake(fake),
             key: "default",
         })
     }

@@ -12,7 +12,7 @@ pub struct OpeningHoursUpdated {
     /// The owner's morph type.
     pub owner_type: String,
     /// The owner's key.
-    pub owner_id: i64,
+    pub owner_id: crate::HostKey,
     /// The calendar key.
     pub calendar_key: String,
     /// The new revision.
@@ -27,7 +27,7 @@ pub struct OpeningHoursDeleted {
     /// The owner's morph type.
     pub owner_type: String,
     /// The owner's key.
-    pub owner_id: i64,
+    pub owner_id: crate::HostKey,
     /// The calendar key.
     pub calendar_key: String,
     /// Removed for good.

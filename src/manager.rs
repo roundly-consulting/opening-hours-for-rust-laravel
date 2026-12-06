@@ -39,7 +39,7 @@ pub(crate) async fn header(owner: &dyn OpeningHoursOwner, key: &str) -> Result<O
     let Ok(id) = owner_key(&reference) else {
         return Ok(None);
     };
-    if id < 1 {
+    if !crate::keys::is_persisted(&id) {
         return Ok(None);
     }
     Ok(Calendar::query()

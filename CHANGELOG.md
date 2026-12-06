@@ -8,6 +8,9 @@ All notable changes to `opening-hours-for-rust-laravel` are documented in this f
 
 ### Added
 
+- UUID and ULID owner keys, as in PHP (`OPENING_HOURS_KEY_TYPE=uuid|ulid`), with the `uuid-keys` /
+  `ulid-keys` feature; `HostKey` and `host_key_type()` name the build's type, and a key the build
+  doesn't store is `OpeningHoursError::UnsupportedKey`.
 - First port of `opening-hours-for-laravel` 2.1: weekly hours, seasonal schedules, one-off,
   yearly and Easter-based exceptions, overnight ranges and the PHP twin's DST rule, pinned by
   its contract fixtures.

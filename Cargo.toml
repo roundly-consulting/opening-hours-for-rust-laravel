@@ -20,6 +20,10 @@ include = ["src/**", "resources/**", "database/**", "build.rs", "Cargo.toml", "R
 sqlite = ["laravel-rust/database-sqlite", "package-toolkit-for-rust-laravel/sqlite"]
 postgres = ["laravel-rust/database-postgres", "package-toolkit-for-rust-laravel/postgres"]
 mysql = ["laravel-rust/database-mysql", "package-toolkit-for-rust-laravel/mysql"]
+## Calendar owners keyed by UUID (`OPENING_HOURS_KEY_TYPE=uuid`) instead of an integer.
+uuid-keys = []
+## Calendar owners keyed by ULID (`OPENING_HOURS_KEY_TYPE=ulid`) instead of an integer.
+ulid-keys = []
 
 [package.metadata.docs.rs]
 features = ["sqlite"]

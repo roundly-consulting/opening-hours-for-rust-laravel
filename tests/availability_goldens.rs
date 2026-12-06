@@ -1,6 +1,9 @@
 //! Availability matches the PHP twin: checks with capacity, buffers, notice and horizon, slot
 //! grids across DST, the next available slot and free periods (`availability.json`).
 
+// Integer owner keys; `tests/string_keys.rs` covers the `uuid-keys` / `ulid-keys` builds.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 use opening_hours_for_rust_laravel::availability::{Availability, BusyPeriod, Slot};
 use opening_hours_for_rust_laravel::data::CalendarData;
 use opening_hours_for_rust_laravel::validation::ParseOptions;

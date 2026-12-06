@@ -170,15 +170,29 @@ impl OpeningHoursConfig {
         Self::from_env(&laravel::config::Env::default())
     }
 
-    /// Only `bigint` keys are supported, and a configured timezone must be an IANA name.
+    /// The key type must be the one this build stores, and a configured timezone an IANA name.
     ///
     /// # Errors
     ///
     /// A message naming the setting otherwise.
     pub fn validate(&self) -> Result<(), String> {
-        if self.key_type.trim() != "bigint" {
+        // Blank reads as bigint; trimmed and case-insensitive, as PHP's `KeyType::fromConfig`.
+        let key_type = self.key_type.trim().to_ascii_lowercase();
+        let key_type = if key_type.is_empty() {
+            "bigint"
+        } else {
+            key_type.as_str()
+        };
+        if !matches!(key_type, "bigint" | "uuid" | "ulid") {
             return Err(format!(
-                "[OPENING_HOURS_KEY_TYPE] must be \"bigint\": uuid and ulid keys are not supported by the Rust twin yet, [{}] given.",
+                "[OPENING_HOURS_KEY_TYPE] must be bigint, uuid or ulid, [{}] given.",
+                self.key_type
+            ));
+        }
+        if key_type != crate::keys::host_key_type() {
+            return Err(format!(
+                "[OPENING_HOURS_KEY_TYPE] must be \"{}\", the type this build stores (enable the `uuid-keys` or `ulid-keys` feature for another), [{}] given.",
+                crate::keys::host_key_type(),
                 self.key_type
             ));
         }

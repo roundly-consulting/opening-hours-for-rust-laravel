@@ -1,6 +1,9 @@
 //! Open-time arithmetic, summaries, week shapes and schema.org output match the PHP twin
 //! (`arithmetic.json`).
 
+// Integer owner keys; `tests/string_keys.rs` covers the `uuid-keys` / `ulid-keys` builds.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 use laravel::time::SignedDuration;
 use opening_hours_for_rust_laravel::data::CalendarData;
 use opening_hours_for_rust_laravel::values::LocalDate;

@@ -12,7 +12,13 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
                 .references("opening_hours_calendars")
                 .cascade_on_delete();
             // Denormalised so owner tables can correlate an EXISTS without a join.
+            // `OPENING_HOURS_KEY_TYPE`: the `uuid-keys` / `ulid-keys` feature picks the columns.
+            #[cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
             table.morphs("owner");
+            #[cfg(feature = "uuid-keys")]
+            table.uuid_morphs("owner");
+            #[cfg(feature = "ulid-keys")]
+            table.ulid_morphs("owner");
             table.string("calendar_key").length(64);
             // UTC wall values; `date_time`, not `timestamp`, so no session timezone applies.
             table.date_time("opens_at");

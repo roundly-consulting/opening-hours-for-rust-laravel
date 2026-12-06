@@ -1,6 +1,9 @@
 //! Materialized UTC intervals, the SQL open-at conditions and the queued rebuild (the PHP
 //! `MaterializationTest`).
 
+// Integer owner keys; `tests/string_keys.rs` covers the `uuid-keys` / `ulid-keys` builds.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use common::{Clinic, PlainOwner, at, at_in, clinic_in, create_with, data};

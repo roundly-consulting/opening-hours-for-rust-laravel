@@ -17,6 +17,7 @@ use crate::data::CalendarData;
 use crate::dynamic::DynamicExceptionProvider;
 use crate::error::OpeningHoursError;
 use crate::helper::api;
+use crate::keys::HostKey;
 use crate::models::Calendar;
 use crate::opening_hours::OpeningHours;
 
@@ -43,12 +44,10 @@ impl OpeningHoursOwner for ModelRef {
     }
 }
 
-/// The integer key of an owner (the morph columns are `bigint`); a string key only in its
-/// canonical form, so `"05"` never aliases owner `5`.
-pub(crate) fn owner_key(owner: &ModelRef) -> Result<i64, OpeningHoursError> {
-    owner.int_key().ok_or_else(|| OpeningHoursError::NotAnOwner {
-        owner: owner.kind.clone(),
-    })
+/// The key of an owner as this build stores it ([`HostKey`]), only in its canonical spelling, so
+/// `"05"` never aliases owner `5`.
+pub(crate) fn owner_key(owner: &ModelRef) -> Result<HostKey, OpeningHoursError> {
+    crate::keys::parse(&owner.id).ok_or_else(|| OpeningHoursError::UnsupportedKey(owner.clone()))
 }
 
 /// A host model with opening hours. Override the hooks as needed; every other method goes
@@ -63,7 +62,7 @@ pub(crate) fn owner_key(owner: &ModelRef) -> Result<i64, OpeningHoursError> {
 ///
 /// let open = shop.opening_hours(None).await?.is_open();
 /// ```
-pub trait HasOpeningHours: Model<Key = i64> + Clone + Send + Sync + 'static {
+pub trait HasOpeningHours: Model<Key = HostKey> + Clone + Send + Sync + 'static {
     /// The model's soft-delete column, when it has one: `opening-hours:show` skips trashed
     /// owners, and only a permanent delete takes the calendars along.
     const DELETED_AT: Option<&'static str> = None;
@@ -220,7 +219,7 @@ impl OpeningHoursOwner for OwnerSnapshot {
 }
 
 type Boxed<T> = Pin<Box<dyn Future<Output = laravel::Result<T>> + Send>>;
-type LoadFn = fn(i64, bool) -> Boxed<Option<OwnerSnapshot>>;
+type LoadFn = fn(HostKey, bool) -> Boxed<Option<OwnerSnapshot>>;
 
 /// The owner models registered with the provider, by morph type.
 #[derive(Default)]
@@ -257,7 +256,7 @@ impl Owners {
     pub(crate) async fn load(
         &self,
         morph: &str,
-        id: i64,
+        id: HostKey,
         with_trashed: bool,
     ) -> Result<Option<OwnerSnapshot>, OpeningHoursError> {
         let loader = self.loaders.read().ok().and_then(|loaders| loaders.get(morph).copied());
@@ -268,7 +267,7 @@ impl Owners {
     }
 }
 
-fn load<M: HasOpeningHours>(id: i64, with_trashed: bool) -> Boxed<Option<OwnerSnapshot>> {
+fn load<M: HasOpeningHours>(id: HostKey, with_trashed: bool) -> Boxed<Option<OwnerSnapshot>> {
     Box::pin(async move {
         let query = package_toolkit_for_rust_laravel::database::query::<M>();
         let query = match M::DELETED_AT {

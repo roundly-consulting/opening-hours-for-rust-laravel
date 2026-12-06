@@ -1,5 +1,8 @@
 //! Fleet sweep pins: no panic outside an application, canonical host keys only.
 
+// Integer owner keys; `tests/string_keys.rs` covers the `uuid-keys` / `ulid-keys` builds.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use common::{clinic, create, data};
@@ -26,7 +29,7 @@ async fn a_non_canonical_owner_key_is_refused(_app: Application) -> laravel::Res
             .sync(&owner, data(&json!({"week": {"monday": ["08:00-12:00"]}})), None, None)
             .await;
         assert!(
-            matches!(result, Err(OpeningHoursError::NotAnOwner { .. })),
+            matches!(result, Err(OpeningHoursError::UnsupportedKey(_))),
             "{spelling}: {result:?}"
         );
     }

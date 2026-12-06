@@ -64,7 +64,7 @@ pub(crate) fn check_sync(data: &CalendarData, key: &str) -> Result<(), OpeningHo
 }
 
 /// A new or restored calendar must fit under `limits.calendars` for its owner.
-pub(crate) async fn check_calendar_limit(owner_type: &str, owner_id: i64) -> Result<(), OpeningHoursError> {
+pub(crate) async fn check_calendar_limit(owner_type: &str, owner_id: crate::HostKey) -> Result<(), OpeningHoursError> {
     let limit = OpeningHoursConfig::current().limits().calendars;
     let count = Calendar::query()
         .filter(Calendar::for_owner(owner_type, owner_id) & Calendar::kept())
@@ -232,9 +232,9 @@ pub(crate) async fn insert_exception_ranges(rule_id: i64, ranges: &[TimeRange]) 
 /// The owner's key, refusing an owner that was never saved (key below 1).
 pub(crate) fn persisted(
     owner: &package_toolkit_for_rust_laravel::reference::ModelRef,
-) -> Result<i64, OpeningHoursError> {
+) -> Result<crate::HostKey, OpeningHoursError> {
     let id = crate::owner::owner_key(owner)?;
-    if id < 1 {
+    if !crate::keys::is_persisted(&id) {
         return Err(OpeningHoursError::OwnerNotPersisted);
     }
     Ok(id)

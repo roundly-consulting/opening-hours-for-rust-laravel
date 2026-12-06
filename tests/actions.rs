@@ -1,6 +1,9 @@
 //! The write actions, revision bumps and the definition cache (the PHP `OtherActionsTest` and
 //! `CachingTest`).
 
+// Integer owner keys; `tests/string_keys.rs` covers the `uuid-keys` / `ulid-keys` builds.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use common::{Clinic, at, clinic, create, create_with, data};

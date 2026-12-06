@@ -15,7 +15,7 @@ pub struct Interval {
     /// The owner's morph type.
     pub owner_type: String,
     /// The owner's key.
-    pub owner_id: i64,
+    pub owner_id: crate::HostKey,
     /// The calendar key.
     pub calendar_key: String,
     /// Opens (UTC wall time).
@@ -54,11 +54,11 @@ fn utc(wall: DateTime) -> Timestamp {
 pub struct IntervalFactory;
 
 impl IntervalFactory {
-    fn definition(_fake: &mut Faker) -> impl IntoCreate<Interval> {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<Interval> {
         create!(Interval {
             calendar: Calendar::factory(),
             owner_type: "owner",
-            owner_id: 1_i64,
+            owner_id: crate::keys::fake(fake),
             calendar_key: "default",
             opens_at: date(2026, 9, 28).at(7, 0, 0, 0),
             closes_at: date(2026, 9, 28).at(15, 0, 0, 0),
