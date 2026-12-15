@@ -43,7 +43,8 @@ pub(crate) const fn described() -> &'static str {
 
 /// `key` as this build's host key, only in its canonical spelling: an integer as `5` or `"5"`
 /// (never `"05"`, `"+5"` or `" 5"`), a UUID in lowercase hyphenated form, a ULID in uppercase
-/// (what PHP stores). So one row never answers to many spellings.
+/// (what Laravel Rust binds; PHP's `HasUlids` stores lowercase, the fleet's documented ULID-case
+/// caveat). So one row never answers to many spellings.
 #[must_use]
 pub(crate) fn parse(key: &RefKey) -> Option<HostKey> {
     #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
