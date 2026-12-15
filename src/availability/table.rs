@@ -158,7 +158,7 @@ impl TableBusyPeriodProvider {
 
     /// The bound for `instant`: its wall clock in the storage zone, on SQLite as
     /// `YYYY-MM-DD HH:MM:SS` text to compare with [`compared`](Self::compared).
-    fn bound(&self, instant: i64, sqlite: bool) -> Value {
+    fn bound(&self, instant: i64, sqlite: bool) -> Value<'static> {
         let wall = self.binding(instant);
         if sqlite {
             wall.strftime("%Y-%m-%d %H:%M:%S").to_string().into()
