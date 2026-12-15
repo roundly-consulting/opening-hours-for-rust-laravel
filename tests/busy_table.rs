@@ -288,3 +288,42 @@ async fn the_lookback_follows_the_default_duration_without_a_duration_column(_ap
     );
     Ok(())
 }
+
+/// Rows written as `Timestamp`s (`YYYY-MM-DDTHH:MM:SS+00:00` on SQLite) and as civil date-times
+/// (`YYYY-MM-DD HH:MM:SS`) are both read, also on the bound's own UTC date: a booked slot is
+/// never reported free.
+#[laravel::test(app = create)]
+async fn rows_stored_as_timestamps_or_date_times_are_both_read(_app: Application) -> laravel::Result<()> {
+    db::table("appointments")
+        .insert(
+            Values::new()
+                .set("starts_at", instant("2026-10-12T10:00:00Z"))
+                .set("ends_at", instant("2026-10-12T10:30:00Z")),
+        )
+        .await?;
+    db::table("appointments")
+        .insert(
+            Values::new()
+                .set("starts_at", wall("2026-10-12 11:00:00"))
+                .set("ends_at", wall("2026-10-12 11:30:00")),
+        )
+        .await?;
+    let provider = TableBusyPeriodProvider::new(db::table("appointments")).max_null_end_minutes(60)?;
+    assert_eq!(
+        busy(&provider, "2026-10-12T10:00:00Z", "2026-10-12T10:30:00Z").await?,
+        [row("10:00", "10:30", 1)]
+    );
+    assert_eq!(
+        busy(&provider, "2026-10-12T11:00:00Z", "2026-10-12T11:30:00Z").await?,
+        [row("11:00", "11:30", 1)]
+    );
+    let open = TableBusyPeriodProvider::new(db::table("appointments")).default_duration(30)?;
+    db::table("appointments")
+        .insert(Values::new().set("starts_at", instant("2026-10-12T15:00:00Z")))
+        .await?;
+    assert_eq!(
+        busy(&open, "2026-10-12T15:00:00Z", "2026-10-12T15:10:00Z").await?,
+        [row("15:00", "15:30", 1)]
+    );
+    Ok(())
+}

@@ -2,10 +2,12 @@
 
 use std::sync::LazyLock;
 
-use laravel::db::{AnyRow, Builder, Decode, FromRow, any, col};
+use laravel::db::sqlx::AssertSqlSafe;
+use laravel::db::{AnyRow, Builder, Decode, Driver, Expr, FromRow, Value, any, col};
 use laravel::time::Timestamp;
 use laravel::time::civil::DateTime;
 use laravel::time::tz::TimeZone;
+use laravel_database::db::BuilderInternals;
 use package_toolkit_for_rust_laravel::async_trait;
 use regex::Regex;
 
@@ -138,6 +140,38 @@ impl TableBusyPeriodProvider {
         time::zoned(instant, &self.stored_in).datetime()
     }
 
+    /// `column` as the window compares it. SQLite compares the stored text, and a civil
+    /// date-time (`YYYY-MM-DD HH:MM:SS`) and a `Timestamp` (`YYYY-MM-DDTHH:MM:SS+00:00`) don't sort
+    /// against each other within one date: `datetime()` reads both as `YYYY-MM-DD HH:MM:SS`.
+    fn compared(column: &str, sqlite: bool) -> Expr {
+        if !sqlite {
+            return col(column);
+        }
+        // The column passed the identifier check: quoting each part is safe.
+        let quoted = column
+            .split('.')
+            .map(|part| format!("\"{part}\""))
+            .collect::<Vec<_>>()
+            .join(".");
+        laravel::db::expr(laravel::db::raw!(AssertSqlSafe(format!("datetime({quoted})"))))
+    }
+
+    /// The bound for `instant`: its wall clock in the storage zone, on SQLite as
+    /// `YYYY-MM-DD HH:MM:SS` text to compare with [`compared`](Self::compared).
+    fn bound(&self, instant: i64, sqlite: bool) -> Value {
+        let wall = self.binding(instant);
+        if sqlite {
+            wall.strftime("%Y-%m-%d %H:%M:%S").to_string().into()
+        } else {
+            wall.into()
+        }
+    }
+
+    /// Whether the query runs on SQLite.
+    fn on_sqlite(&self) -> bool {
+        matches!(self.query.driver(), Ok(Driver::Sqlite))
+    }
+
     async fn null_end_lookback(&self, end: i64) -> Result<i64, OpeningHoursError> {
         if let Some(minutes) = self.max_null_end_minutes {
             return Ok(minutes);
@@ -145,11 +179,15 @@ impl TableBusyPeriodProvider {
         let Some(duration_column) = &self.duration_column else {
             return Ok(self.default_duration);
         };
+        let sqlite = self.on_sqlite();
         let longest: Option<Numeric> = self
             .query
             .clone()
             .filter(col(self.end_column.as_str()).is_null())
-            .filter(col(self.start_column.as_str()).lt(self.binding(end.saturating_add(SLACK_HOURS * 3600))))
+            .filter(
+                Self::compared(&self.start_column, sqlite)
+                    .lt(self.bound(end.saturating_add(SLACK_HOURS * 3600), sqlite)),
+            )
             .max::<Numeric>(duration_column.as_str())
             .await?;
         Ok(self
@@ -172,6 +210,7 @@ impl BusyPeriodProvider for TableBusyPeriodProvider {
         let lookback = start
             .saturating_sub(self.null_end_lookback(end).await?.saturating_mul(60))
             .saturating_sub(SLACK_HOURS * 3600);
+        let sqlite = self.on_sqlite();
         // Aliased, so a row reads the same with or without the optional columns.
         let mut columns = vec![
             col(self.start_column.as_str()).alias(START),
@@ -187,10 +226,15 @@ impl BusyPeriodProvider for TableBusyPeriodProvider {
             .query
             .clone()
             .select(columns)
-            .filter(col(self.start_column.as_str()).lt(self.binding(end.saturating_add(SLACK_HOURS * 3600))))
+            .filter(
+                Self::compared(&self.start_column, sqlite)
+                    .lt(self.bound(end.saturating_add(SLACK_HOURS * 3600), sqlite)),
+            )
             .filter(any(vec![
-                col(self.end_column.as_str()).gt(self.binding(start.saturating_sub(SLACK_HOURS * 3600))),
-                col(self.end_column.as_str()).is_null() & col(self.start_column.as_str()).gt(self.binding(lookback)),
+                Self::compared(&self.end_column, sqlite)
+                    .gt(self.bound(start.saturating_sub(SLACK_HOURS * 3600), sqlite)),
+                col(self.end_column.as_str()).is_null()
+                    & Self::compared(&self.start_column, sqlite).gt(self.bound(lookback, sqlite)),
             ]))
             .limit(u64::try_from(limit.saturating_add(1)).unwrap_or(u64::MAX))
             .get()

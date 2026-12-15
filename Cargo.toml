@@ -30,6 +30,7 @@ features = ["sqlite"]
 
 [dependencies]
 laravel-rust = { version = "0.2", default-features = false, features = ["database"] }
+laravel_database = { package = "laravel-rust-database", version = "0.2", default-features = false, features = ["database"] }
 package-toolkit-for-rust-laravel = { version = "0.1", path = "../package-toolkit-for-rust-laravel", features = ["database"] }
 enums-for-rust-laravel = { version = "0.1", path = "../enums-for-rust-laravel" }
 regex = "1"

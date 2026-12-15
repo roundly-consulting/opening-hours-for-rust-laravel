@@ -37,6 +37,9 @@ All notable changes to `opening-hours-for-rust-laravel` are documented in this f
 
 ### Fixed
 
+- `TableBusyPeriodProvider` compares its window through `datetime()` on SQLite, so rows written as
+  `Timestamp`s (`YYYY-MM-DDTHH:MM:SS+00:00`) and as civil date-times (`YYYY-MM-DD HH:MM:SS`) are
+  both found; a `Timestamp` row on the bound's own date was skipped and a booked slot reported free.
 - A fixed-offset zone no longer shares the UTC wall clock; it is named `+02:00`, as in PHP.
 - A `search_days` argument is capped at 3660 days, so a huge value can't hang a request.
 - `TableBusyPeriodProvider` reads stored dates outside 1900–2200 (an open-ended `9999-12-31`
