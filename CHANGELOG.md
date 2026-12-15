@@ -37,6 +37,8 @@ All notable changes to `opening-hours-for-rust-laravel` are documented in this f
 
 ### Fixed
 
+- `opening-hours:show --at` reads a wall time or date without an offset in `APP_TIMEZONE` (else
+  UTC), as PHP's `CarbonImmutable::parse` does; it was read as UTC.
 - `TableBusyPeriodProvider` compares its window through `datetime()` on SQLite, so rows written as
   `Timestamp`s (`YYYY-MM-DDTHH:MM:SS+00:00`) and as civil date-times (`YYYY-MM-DD HH:MM:SS`) are
   both found; a `Timestamp` row on the bound's own date was skipped and a booked slot reported free.

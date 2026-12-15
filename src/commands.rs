@@ -109,16 +109,22 @@ async fn load_owner(owner: &str, id: &str) -> Result<OwnerSnapshot, OpeningHours
     registry.load(owner, key, false).await?.ok_or_else(not_found)
 }
 
-/// An instant with an offset (`2026-09-26T12:00:00+02:00`), else a UTC wall time or date.
+/// An instant with an offset (`2026-09-26T12:00:00+02:00`), else a wall time or date in the app
+/// timezone (`APP_TIMEZONE`, else UTC), as PHP's `CarbonImmutable::parse` reads it.
 fn parse_instant(value: &str) -> Result<Timestamp, OpeningHoursError> {
     if let Ok(instant) = value.parse::<Timestamp>() {
         return Ok(instant);
     }
+    let zone = crate::config::OpeningHoursConfig::current()
+        .app_timezone
+        .get()
+        .and_then(|name| crate::support::timezone::get(name).ok())
+        .unwrap_or(TimeZone::UTC);
     let wall = value
         .parse::<civil::DateTime>()
         .or_else(|_| value.parse::<civil::Date>().map(|date| date.at(0, 0, 0, 0)));
     wall.ok()
-        .and_then(|wall| wall.to_zoned_datetime(TimeZone::UTC).ok())
+        .and_then(|wall| wall.to_zoned_datetime(zone).ok())
         .map(|zoned| zoned.timestamp())
         .ok_or_else(|| OpeningHoursError::InvalidDate {
             value: value.to_owned(),

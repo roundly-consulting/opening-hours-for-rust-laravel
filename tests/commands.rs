@@ -158,3 +158,23 @@ async fn prune_keeps_an_exception_still_in_effect_west_of_utc(app: Application) 
     assert!(!clinic.opening_hours(None).await?.is_open());
     Ok(())
 }
+
+fn in_bratislava() -> Application {
+    create_with(&[("APP_TIMEZONE", "Europe/Bratislava")])
+}
+
+/// `--at` without an offset is a wall time in the app timezone, as PHP's `CarbonImmutable::parse`
+/// reads it.
+#[laravel::test(app = in_bratislava)]
+async fn show_reads_an_offset_less_at_in_the_app_timezone(app: Application) -> laravel::Result<()> {
+    let clinic = clinic_in("Europe/Bratislava").await?;
+    clinic
+        .set_opening_hours(data(&json!({"week": {"monday": ["08:00-11:00"]}})), None, None)
+        .await?;
+    let id = clinic.id;
+    app.command(&format!("opening-hours:show clinic {id} --at=2026-09-28T10:30:00"))
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Open until 2026-09-28 11:00");
+    Ok(())
+}
