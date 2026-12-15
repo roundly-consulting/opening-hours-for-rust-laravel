@@ -280,6 +280,11 @@ impl DefinitionValidator<'_> {
     }
 
     fn meta(&mut self, meta: Option<&serde_json::Value>, path: &str) {
+        // PHP's `?array`: a string, number or boolean can't be stored, nor read back from the cache.
+        if meta.is_some_and(|meta| !php::is_array(meta)) {
+            self.violate(ViolationCode::InvalidStructure, path, Vec::new());
+            return;
+        }
         if let Some(meta) = meta
             && count(php::json_length(meta)) > self.limits.meta_bytes
         {

@@ -37,6 +37,10 @@ All notable changes to `opening-hours-for-rust-laravel` are documented in this f
 
 ### Fixed
 
+- Meta must be an array (object or list), as PHP's `?array`: the validator refuses a string, number
+  or boolean (`invalid_structure`), which saved but could never load back from the cache. Meta read
+  from the rows is normalised as the cache and PHP read it (`{}` → `[]`, `{"0": ..}` → a list), so
+  both read paths agree.
 - `CalendarResource::stored` renders the stored header's `revision` and `updated_at`; after a direct
   header edit it showed the value in hand, and echoing that revision to `sync` failed as stale
   (PHP's model carries the bump).

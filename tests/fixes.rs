@@ -443,3 +443,64 @@ fn a_week_is_keyed_by_weekday_in_week_order() {
     assert!(keyed[1].1.is_open());
     assert!(keyed.iter().all(|(weekday, day)| day.weekday == *weekday));
 }
+
+// ─────────────────────────── chat review 2026-12-15 ───────────────────────────
+
+/// Meta is an array (PHP's `?array`): anything else is refused before it is saved, since the
+/// cached copy, re-read through the parser, could never load.
+#[test]
+fn meta_that_is_no_array_is_refused() {
+    use opening_hours_for_rust_laravel::ViolationCode;
+    for meta in [json!("vip"), json!(5), json!(true)] {
+        let builder = CalendarBuilder::new().meta(Some(meta.clone()));
+        assert!(builder.violations().has(ViolationCode::InvalidStructure), "{meta}");
+    }
+    assert!(
+        CalendarBuilder::new()
+            .meta(Some(json!({"a": 1})))
+            .violations()
+            .is_empty()
+    );
+    assert!(CalendarBuilder::new().meta(Some(json!([1]))).violations().is_empty());
+}
+
+/// An empty or list-shaped meta object reads the same from the rows and from the cache, as PHP
+/// reads it (`{}` → `[]`, `{"0": ..}` → a list).
+#[laravel::test(app = create)]
+async fn meta_reads_the_same_from_rows_and_from_the_cache(_app: Application) -> laravel::Result<()> {
+    let clinic: Clinic = clinic().await?;
+    clinic
+        .set_opening_hours(data(&json!({"week": {"monday": ["09:00-10:00"]}})), None, None)
+        .await?;
+    let mut calendar: Calendar = clinic.opening_hours_calendar(None).await?.expect("a calendar");
+    update!(calendar { meta: Some(json!({})) }).await?;
+    let api = opening_hours().await?;
+    api.flush_memo().await;
+    let rows = api.definition_data(&calendar).await?.meta;
+    api.flush_memo().await;
+    let cached = api.definition_data(&calendar).await?.meta;
+    assert_eq!(rows, cached);
+    assert_eq!(rows, Some(json!([])));
+    Ok(())
+}
+
+/// A direct header edit rolls the stored revision; the resource renders the stored revision and
+/// time, so echoing it back to `sync` is not stale.
+#[laravel::test(app = create)]
+async fn the_stored_resource_renders_the_stored_revision(_app: Application) -> laravel::Result<()> {
+    use opening_hours_for_rust_laravel::resources::{CalendarResource, ResourceOptions};
+    let clinic: Clinic = clinic().await?;
+    clinic
+        .set_opening_hours(data(&json!({"week": {"monday": ["09:00-10:00"]}})), None, None)
+        .await?;
+    let mut calendar: Calendar = clinic.opening_hours_calendar(None).await?.expect("a calendar");
+    update!(calendar {
+        label: Some("Front desk".to_owned())
+    })
+    .await?;
+    let rendered = CalendarResource::stored(&calendar, &ResourceOptions::default()).await?;
+    let stored = Calendar::query().find(calendar.id).await?.expect("the calendar");
+    assert_eq!(rendered["revision"], json!(stored.revision));
+    assert_eq!(stored.revision, 2);
+    Ok(())
+}

@@ -103,7 +103,7 @@ impl ExceptionRule {
             .collect::<Result<Vec<_>, _>>()?;
         let mut data = ExceptionData::new(self.window()?, ranges);
         data.label.clone_from(&self.label);
-        data.meta.clone_from(&self.meta);
+        data.meta = self.meta.as_ref().map(crate::support::php::normalize);
         data.id = Some(self.id);
         Ok(data)
     }

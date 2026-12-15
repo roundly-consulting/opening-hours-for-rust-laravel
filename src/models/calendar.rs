@@ -120,7 +120,7 @@ impl Calendar {
             label: self.label.clone(),
             schedules,
             exceptions,
-            meta: self.meta.clone(),
+            meta: self.meta.as_ref().map(crate::support::php::normalize),
             revision: Some(self.revision),
         })
     }

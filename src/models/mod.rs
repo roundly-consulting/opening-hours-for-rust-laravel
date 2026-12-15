@@ -31,7 +31,7 @@ pub(crate) fn time_range(
         Time::new(end_minute)?,
         label.cloned(),
         capacity,
-        meta.cloned(),
+        meta.map(crate::support::php::normalize),
     )
 }
 

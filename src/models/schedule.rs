@@ -115,7 +115,7 @@ impl Schedule {
         data.window = self.window()?;
         data.priority = self.priority;
         data.label.clone_from(&self.label);
-        data.meta.clone_from(&self.meta);
+        data.meta = self.meta.as_ref().map(crate::support::php::normalize);
         data.id = Some(self.id);
         Ok(data)
     }
