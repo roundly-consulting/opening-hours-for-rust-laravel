@@ -37,6 +37,9 @@ All notable changes to `opening-hours-for-rust-laravel` are documented in this f
 
 ### Fixed
 
+- `CalendarResource::stored` renders the stored header's `revision` and `updated_at`; after a direct
+  header edit it showed the value in hand, and echoing that revision to `sync` failed as stale
+  (PHP's model carries the bump).
 - `opening-hours:show --at` reads a wall time or date without an offset in `APP_TIMEZONE` (else
   UTC), as PHP's `CarbonImmutable::parse` does; it was read as UTC.
 - `TableBusyPeriodProvider` compares its window through `datetime()` on SQLite, so rows written as

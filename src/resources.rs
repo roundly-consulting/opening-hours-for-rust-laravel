@@ -152,11 +152,15 @@ impl CalendarResource {
     /// A database error.
     pub async fn stored(calendar: &Calendar, options: &ResourceOptions) -> Result<Value, OpeningHoursError> {
         let data = api().await?.definition_data(calendar).await?;
+        // A direct header edit rolls the stored revision, not the value in hand (PHP's model
+        // carries the bump): render the stored header, so an echoed revision isn't stale.
+        let stored = Calendar::query().find(calendar.id).await?;
+        let header = stored.as_ref().unwrap_or(calendar);
         Ok(render(
-            json!(calendar.id),
-            json!(calendar.key),
-            json!(calendar.revision),
-            calendar.updated_at.map_or(Value::Null, |at| {
+            json!(header.id),
+            json!(header.key),
+            json!(header.revision),
+            header.updated_at.map_or(Value::Null, |at| {
                 json!(iso(&time::zoned(at.as_second(), &laravel::time::tz::TimeZone::UTC)))
             }),
             &data,
