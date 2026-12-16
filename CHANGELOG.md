@@ -13,6 +13,10 @@ All notable changes to `opening-hours-for-rust-laravel` are documented in this f
   intervals is bound and stored lower case, as PHP's `HasUlids` writes it, so calendars the PHP twin
   wrote match on PostgreSQL and SQLite. A ULID key is read in either one-case spelling (it was
   upper case only); a mixed-case one is still `UnsupportedKey`.
+- `HasOpeningHours` builds on the toolkit's shared `SoftDeletable` (re-exported at the crate root)
+  instead of its own `DELETED_AT` constant: move `const DELETED_AT` from `impl HasOpeningHours` to
+  `impl SoftDeletable for <Model>` (an empty `impl` for a model without soft deletes).
+  `opening-hours:show` still skips a trashed owner; materializing still reads it.
 
 ### Added
 

@@ -11,7 +11,7 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use opening_hours_for_rust_laravel::availability::TableBusyPeriodProvider;
 use opening_hours_for_rust_laravel::values::LocalDate;
-use opening_hours_for_rust_laravel::{HasOpeningHours, OpeningHoursServiceProvider, opening_hours};
+use opening_hours_for_rust_laravel::{HasOpeningHours, OpeningHoursServiceProvider, SoftDeletable, opening_hours};
 use serde_json::json;
 
 #[model(table = "clinics", morph = "readme_clinic")]
@@ -26,6 +26,7 @@ struct Clinic {
 }
 
 impl HasOpeningHours for Clinic {}
+impl SoftDeletable for Clinic {} // or `const DELETED_AT: Option<&'static str> = Some("deleted_at");`
 
 fn create() -> Application {
     common::configure_with(OpeningHoursServiceProvider::new().owner::<Clinic>()).create()

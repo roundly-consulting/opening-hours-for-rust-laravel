@@ -13,8 +13,8 @@ use opening_hours_for_rust_laravel::models::{Calendar, Interval};
 use opening_hours_for_rust_laravel::validation::ParseOptions;
 use opening_hours_for_rust_laravel::values::LocalDate;
 use opening_hours_for_rust_laravel::{
-    HasOpeningHours, HostKey, ModelRef, OpeningHoursError, OpeningHoursServiceProvider, RefKey, host_key_type,
-    open_at_condition, opening_hours,
+    HasOpeningHours, HostKey, ModelRef, OpeningHoursError, OpeningHoursServiceProvider, RefKey, SoftDeletable,
+    host_key_type, open_at_condition, opening_hours,
 };
 use serde_json::json;
 
@@ -32,6 +32,8 @@ pub struct Shop {
     /// When it last changed.
     pub updated_at: Option<Timestamp>,
 }
+
+impl SoftDeletable for Shop {}
 
 impl HasOpeningHours for Shop {
     fn opening_hours_timezone(&self) -> Option<String> {

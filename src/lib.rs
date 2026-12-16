@@ -4,9 +4,10 @@
 //! tables, wire shapes and messages.
 //!
 //! ```ignore
-//! use opening_hours_for_rust_laravel::{HasOpeningHours, opening_hours};
+//! use opening_hours_for_rust_laravel::{HasOpeningHours, SoftDeletable, opening_hours};
 //!
 //! impl HasOpeningHours for Shop {}
+//! impl SoftDeletable for Shop {} // or `const DELETED_AT: Option<&'static str> = Some("deleted_at");`
 //!
 //! let hours = shop.opening_hours(None).await?;
 //! if hours.is_open() { /* … */ }
@@ -67,6 +68,8 @@ pub use validation::{Violation, ViolationList};
 pub use enums_for_rust_laravel::Helpers;
 /// For your own [`DynamicExceptionProvider`] and availability sources.
 pub use package_toolkit_for_rust_laravel::async_trait;
+/// The host-model soft-delete hook every [`HasOpeningHours`] owner implements.
+pub use package_toolkit_for_rust_laravel::database::SoftDeletable;
 /// Host references: a bare [`ModelRef`] is an owner too.
 pub use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
 

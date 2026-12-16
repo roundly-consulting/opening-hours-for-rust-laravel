@@ -14,7 +14,7 @@ use laravel::time::tz::{self, AmbiguousOffset};
 use opening_hours_for_rust_laravel::data::CalendarData;
 use opening_hours_for_rust_laravel::validation::ParseOptions;
 use opening_hours_for_rust_laravel::{
-    DynamicExceptionProvider, EasterOffsetProvider, HasOpeningHours, OpeningHoursServiceProvider,
+    DynamicExceptionProvider, EasterOffsetProvider, HasOpeningHours, OpeningHoursServiceProvider, SoftDeletable,
 };
 use package_toolkit_for_rust_laravel::reference::ModelRef;
 use serde_json::Value;
@@ -57,9 +57,11 @@ pub struct Clinic {
     pub deleted_at: Option<Timestamp>,
 }
 
-impl HasOpeningHours for Clinic {
+impl SoftDeletable for Clinic {
     const DELETED_AT: Option<&'static str> = Some("deleted_at");
+}
 
+impl HasOpeningHours for Clinic {
     fn opening_hours_timezone(&self) -> Option<String> {
         self.timezone.clone()
     }
@@ -76,6 +78,8 @@ pub struct HolidayClinic {
     pub deleted_at: Option<Timestamp>,
 }
 
+impl SoftDeletable for HolidayClinic {}
+
 impl HasOpeningHours for HolidayClinic {
     fn opening_hours_dynamic_exceptions(&self) -> Vec<Arc<dyn DynamicExceptionProvider>> {
         vec![Arc::new(EasterOffsetProvider::new(1).labelled("Easter Monday"))]
@@ -90,6 +94,7 @@ pub struct PlainOwner {
 }
 
 impl HasOpeningHours for PlainOwner {}
+impl SoftDeletable for PlainOwner {}
 
 pub fn on_sqlite() -> bool {
     std::env::var("DB_CONNECTION").map_or(true, |connection| connection == "sqlite")

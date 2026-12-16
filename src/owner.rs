@@ -10,6 +10,7 @@ use std::sync::{Arc, RwLock};
 
 use laravel::model::Model;
 use laravel::time::{SignedDuration, Timestamp, ZonedDateTime};
+use package_toolkit_for_rust_laravel::database::{self, SoftDeletable};
 use package_toolkit_for_rust_laravel::reference::ModelRef;
 
 use crate::builders::CalendarBuilder;
@@ -62,11 +63,11 @@ pub(crate) fn owner_key(owner: &ModelRef) -> Result<HostKey, OpeningHoursError> 
 ///
 /// let open = shop.opening_hours(None).await?.is_open();
 /// ```
-pub trait HasOpeningHours: Model<Key = HostKey> + Clone + Send + Sync + 'static {
-    /// The model's soft-delete column, when it has one: `opening-hours:show` skips trashed
-    /// owners, and only a permanent delete takes the calendars along.
-    const DELETED_AT: Option<&'static str> = None;
-
+///
+/// It is also [`SoftDeletable`](crate::SoftDeletable) (re-exported from the toolkit): when its
+/// `DELETED_AT` names a column, `opening-hours:show` skips trashed owners, as PHP's `SoftDeletes`
+/// scope hides them, and only a permanent delete takes the calendars along.
+pub trait HasOpeningHours: Model<Key = HostKey> + SoftDeletable + Clone + Send + Sync + 'static {
     /// The timezone calendars without their own are evaluated in (`None` = the configured one).
     fn opening_hours_timezone(&self) -> Option<String> {
         None
@@ -269,10 +270,10 @@ impl Owners {
 
 fn load<M: HasOpeningHours>(id: HostKey, with_trashed: bool) -> Boxed<Option<OwnerSnapshot>> {
     Box::pin(async move {
-        let query = package_toolkit_for_rust_laravel::database::query::<M>();
-        let query = match M::DELETED_AT {
-            Some(column) if !with_trashed => query.filter(laravel::db::col(column).is_null()),
-            _ => query,
+        let query = if with_trashed {
+            database::query::<M>()
+        } else {
+            database::query_without_trashed::<M>()
         };
         Ok(query.find(id).await?.map(|model| OwnerSnapshot::of(&model)))
     })

@@ -43,9 +43,10 @@ The migrations run with the provider (`OPENING_HOURS_RUN_MIGRATIONS=false` when 
 Make a model an owner and register it:
 
 ```rust
-use opening_hours_for_rust_laravel::{HasOpeningHours, OpeningHoursServiceProvider};
+use opening_hours_for_rust_laravel::{HasOpeningHours, OpeningHoursServiceProvider, SoftDeletable};
 
 impl HasOpeningHours for Clinic {}
+impl SoftDeletable for Clinic {} // or `const DELETED_AT: Option<&'static str> = Some("deleted_at");`
 
 Application::configure().with_providers(|providers| {
     providers.add(OpeningHoursServiceProvider::new().owner::<Clinic>());
