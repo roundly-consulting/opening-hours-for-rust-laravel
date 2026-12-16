@@ -1,9 +1,9 @@
 //! A calendar's exceptions: closed or custom hours on a date, a span or every year
 //! (`opening_hours_exception_rules`).
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("opening_hours_exception_rules", |table| {
             table.id();

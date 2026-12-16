@@ -1,8 +1,8 @@
 //! A calendar's weekly schedules, the base one and windowed ones (`opening_hours_schedules`).
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("opening_hours_schedules", |table| {
             table.id();

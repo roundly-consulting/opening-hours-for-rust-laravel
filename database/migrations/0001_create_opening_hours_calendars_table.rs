@@ -1,8 +1,8 @@
 //! One named calendar per owner and key (`opening_hours_calendars`).
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("opening_hours_calendars", |table| {
             table.id();

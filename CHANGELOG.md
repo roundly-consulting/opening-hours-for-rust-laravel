@@ -6,6 +6,10 @@ All notable changes to `opening-hours-for-rust-laravel` are documented in this f
 
 ## Unreleased
 
+### Changed
+
+- Builds on Laravel Rust 0.3 (`laravel-rust = "0.3"`); migrations take 0.3's `Transaction`.
+
 ### Added
 
 - UUID and ULID owner keys, as in PHP (`OPENING_HOURS_KEY_TYPE=uuid|ulid`), with the `uuid-keys` /

@@ -2,8 +2,8 @@
 
 use std::sync::LazyLock;
 
-use laravel::db::sqlx::AssertSqlSafe;
-use laravel::db::{AnyRow, Builder, Decode, Driver, Expr, FromRow, Value, any, col};
+use laravel::db::AssertSqlSafe;
+use laravel::db::{Builder, Decode, Driver, Expr, FromRow, Row, Value, any, col};
 use laravel::time::Timestamp;
 use laravel::time::civil::DateTime;
 use laravel::time::tz::TimeZone;
@@ -222,7 +222,7 @@ impl BusyPeriodProvider for TableBusyPeriodProvider {
                 .map(|column| col(column).alias(DURATION)),
         );
         columns.extend(self.weight_column.as_deref().map(|column| col(column).alias(WEIGHT)));
-        let rows: Vec<Row> = self
+        let rows: Vec<BusyRow> = self
             .query
             .clone()
             .select(columns)
@@ -271,7 +271,7 @@ impl BusyPeriodProvider for TableBusyPeriodProvider {
     }
 }
 
-struct Row {
+struct BusyRow {
     start: Option<Moment>,
     end: Option<Moment>,
     duration: Option<Numeric>,
@@ -283,8 +283,8 @@ const END: &str = "oh_busy_end";
 const DURATION: &str = "oh_busy_duration";
 const WEIGHT: &str = "oh_busy_weight";
 
-impl FromRow for Row {
-    fn from_row(row: &AnyRow) -> laravel::Result<Self> {
+impl FromRow for BusyRow {
+    fn from_row(row: &Row) -> laravel::Result<Self> {
         let names = row.column_names();
         let has = |name: &str| names.contains(&name);
         Ok(Self {
@@ -354,7 +354,7 @@ fn parse_offset_instant(value: &str) -> Option<i64> {
 }
 
 impl Decode for Moment {
-    fn decode(row: &AnyRow, index: usize) -> laravel::Result<Self> {
+    fn decode(row: &Row, index: usize) -> laravel::Result<Self> {
         if let Ok(text) = String::decode(row, index) {
             return Ok(Self::Wall(text));
         }
@@ -375,7 +375,7 @@ impl Decode for Moment {
 struct Numeric(Option<i64>);
 
 impl Decode for Numeric {
-    fn decode(row: &AnyRow, index: usize) -> laravel::Result<Self> {
+    fn decode(row: &Row, index: usize) -> laravel::Result<Self> {
         if let Ok(int) = i64::decode(row, index) {
             return Ok(Self(Some(int)));
         }
