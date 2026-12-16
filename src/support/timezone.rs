@@ -1,6 +1,6 @@
 //! IANA timezone names: exact-case validation and resolution.
 
-use laravel::time::tz::{self, TimeZone};
+use laravel::time::tz::TimeZone;
 
 use crate::error::OpeningHoursError;
 
@@ -23,10 +23,8 @@ pub fn get(name: &str) -> Result<TimeZone, OpeningHoursError> {
             timezone: name.to_owned(),
         });
     }
-    if name == "UTC" {
-        return Ok(TimeZone::UTC);
-    }
-    tz::db().get(name).map_err(|_| OpeningHoursError::InvalidTimezone {
+    // The toolkit falls back to the bundled IANA copy for a link the host's tz database lacks.
+    package_toolkit_for_rust_laravel::timezone::get_with_bc(name).ok_or_else(|| OpeningHoursError::InvalidTimezone {
         timezone: name.to_owned(),
     })
 }

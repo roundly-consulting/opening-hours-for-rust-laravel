@@ -8,6 +8,9 @@ All notable changes to `opening-hours-for-rust-laravel` are documented in this f
 
 ### Changed
 
+- Zone names from PHP's `ALL_WITH_BC` list resolve through the toolkit's `timezone::get_with_bc`:
+  a link the host's tz database lacks (`US/Eastern` on Ubuntu without `tzdata-legacy`) comes from the
+  IANA copy bundled into the binary instead of computing as UTC.
 - Builds on Laravel Rust 0.3 (`laravel-rust = "0.3"`); migrations take 0.3's `Transaction`.
 - Time zone names are checked against PHP's `listIdentifiers(ALL_WITH_BC)` (the toolkit's copy)
   instead of the host's tz database, so links such as `US/Eastern` pass on hosts without the
