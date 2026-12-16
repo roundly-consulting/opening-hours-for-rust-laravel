@@ -46,7 +46,7 @@ fn new_key() -> HostKey {
     }
     #[cfg(feature = "ulid-keys")]
     {
-        laravel::str::ulid()
+        HostKey::generate()
     }
 }
 
@@ -141,10 +141,12 @@ async fn string_keyed_owners_keep_and_answer_calendars(app: Application) -> lara
 #[laravel::test(app = keyed)]
 async fn keys_this_build_does_not_store_are_refused(app: Application) -> laravel::Result<()> {
     let open = shop("open").await?;
+    // A spelling the build doesn't store: an upper-case UUID, a mixed-case ULID.
     let other_case = if host_key_type() == "uuid" {
         open.id.to_string().to_uppercase()
     } else {
-        open.id.to_string().to_lowercase()
+        let lower = open.id.to_string();
+        format!("{}{}", &lower[..13], lower[13..].to_uppercase())
     };
     for owner in [ModelRef::new("shop", 5_i64), ModelRef::new("shop", other_case.as_str())] {
         let result = opening_hours().await?.sync(&owner, week(), None, None).await;
@@ -179,4 +181,23 @@ async fn a_key_type_other_than_the_build_stores_stops_the_boot() {
         .boot()
         .await;
     assert!(booted.is_ok(), "{:?}", booted.err().map(|error| error.to_string()));
+}
+
+/// Q28: a ULID owner key is bound and stored lower case, as PHP's `HasUlids` writes it, so a
+/// calendar PHP wrote is found however the caller spells the key.
+#[cfg(feature = "ulid-keys")]
+#[laravel::test(app = keyed)]
+async fn ulid_owner_keys_are_stored_and_matched_lower_case(_app: Application) -> laravel::Result<()> {
+    let open = shop("open").await?;
+    let upper = ModelRef::new("shop", open.id.to_string().to_uppercase());
+    let lower = ModelRef::new("shop", open.id.to_string().to_lowercase());
+    opening_hours().await?.sync(&upper, week(), None, None).await?;
+    let stored: Vec<String> = laravel::db::table("opening_hours_calendars")
+        .select(["owner_id"])
+        .pluck("owner_id")
+        .await?;
+    assert_eq!(stored, vec![open.id.to_string().to_lowercase()]);
+    assert!(opening_hours().await?.has(&lower, None).await?);
+    assert!(opening_hours().await?.has(&upper, None).await?);
+    Ok(())
 }

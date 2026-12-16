@@ -9,6 +9,10 @@ All notable changes to `opening-hours-for-rust-laravel` are documented in this f
 ### Changed
 
 - Builds on Laravel Rust 0.3 (`laravel-rust = "0.3"`); migrations take 0.3's `Transaction`.
+- With `ulid-keys`, `HostKey` is the toolkit's `LowerUlid`: `owner_id` on the calendars and
+  intervals is bound and stored lower case, as PHP's `HasUlids` writes it, so calendars the PHP twin
+  wrote match on PostgreSQL and SQLite. A ULID key is read in either one-case spelling (it was
+  upper case only); a mixed-case one is still `UnsupportedKey`.
 
 ### Added
 
