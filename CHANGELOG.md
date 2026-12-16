@@ -9,6 +9,9 @@ All notable changes to `opening-hours-for-rust-laravel` are documented in this f
 ### Changed
 
 - Builds on Laravel Rust 0.3 (`laravel-rust = "0.3"`); migrations take 0.3's `Transaction`.
+- Time zone names are checked against PHP's `listIdentifiers(ALL_WITH_BC)` (the toolkit's copy)
+  instead of the host's tz database, so links such as `US/Eastern` pass on hosts without the
+  backward-compatible zone files, and database-only names (`posixrules`) are refused, as in PHP.
 - With `ulid-keys`, `HostKey` is the toolkit's `LowerUlid`: `owner_id` on the calendars and
   intervals is bound and stored lower case, as PHP's `HasUlids` writes it, so calendars the PHP twin
   wrote match on PostgreSQL and SQLite. A ULID key is read in either one-case spelling (it was

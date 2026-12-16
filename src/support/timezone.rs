@@ -1,19 +1,15 @@
 //! IANA timezone names: exact-case validation and resolution.
 
-use std::collections::HashSet;
-use std::sync::LazyLock;
-
 use laravel::time::tz::{self, TimeZone};
 
 use crate::error::OpeningHoursError;
 
-static NAMES: LazyLock<HashSet<String>> = LazyLock::new(|| tz::db().available().map(|name| name.to_string()).collect());
-
-/// Whether `name` is an IANA identifier, spelled exactly (the lookup itself ignores case, PHP's
-/// list doesn't).
+/// Whether `name` is in PHP's `DateTimeZone::listIdentifiers(ALL_WITH_BC)`, spelled exactly (the
+/// lookup itself ignores case, PHP's list doesn't). The toolkit carries PHP's list, so links such
+/// as `US/Eastern` pass whatever the host's tz database holds.
 #[must_use]
 pub fn is_valid(name: &str) -> bool {
-    name == "UTC" || NAMES.contains(name)
+    package_toolkit_for_rust_laravel::timezone::is_valid_with_bc(name)
 }
 
 /// The timezone `name`.
@@ -66,4 +62,20 @@ pub(crate) fn key(zone: &TimeZone) -> Option<String> {
     laravel::time::fmt::temporal::DateTimePrinter::new()
         .time_zone_to_string(zone)
         .ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// PHP's `listIdentifiers(ALL_WITH_BC)` decides, not the host's tz database: links pass on any
+    /// host, and a database file PHP doesn't list is refused.
+    #[test]
+    fn names_follow_phps_all_with_bc_list() {
+        assert!(is_valid("US/Eastern"));
+        assert!(is_valid("Europe/Bratislava"));
+        assert!(is_valid("UTC"));
+        assert!(!is_valid("posixrules"));
+        assert!(!is_valid("us/eastern"));
+    }
 }
