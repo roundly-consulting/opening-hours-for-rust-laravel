@@ -26,7 +26,7 @@ explicit DST rule, and capacity-aware booking slots fed by any busy-period sourc
 
 ## Installation
 
-Requires Rust 1.99, Laravel Rust 0.3, and SQLite, PostgreSQL or MySQL.
+Requires Rust 1.99, Laravel Rust 0.4, and SQLite, PostgreSQL or MySQL.
 
 ```bash
 cargo add opening-hours-for-rust-laravel

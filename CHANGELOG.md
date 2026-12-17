@@ -4,6 +4,13 @@ All notable changes to `opening-hours-for-rust-laravel` are documented in this f
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- Builds on Laravel Rust 0.4 (`laravel-rust = "0.4"`).
+- **Breaking:** with the `ulid-keys` feature, `HostKey` is `laravel::str::Ulid` (Laravel Rust 0.4's lower-case ULID) instead of the toolkit's removed `LowerUlid`. Keys still bind and store lower case, and a mixed-case key is still refused.
+
 ## 0.1.0 - 2026-12-16
 
 ### Changed

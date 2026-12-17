@@ -10,10 +10,10 @@ compile_error!("enable one of the `ulid-keys` and `uuid-keys` features, not both
 /// with the `ulid-keys` / `uuid-keys` feature (`OPENING_HOURS_KEY_TYPE`).
 #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
 pub type HostKey = i64;
-/// The key of a calendar owner (the `ulid-keys` feature): the toolkit's `LowerUlid`, bound and
+/// The key of a calendar owner (the `ulid-keys` feature): Laravel Rust's `Ulid`, bound and
 /// stored lower case as PHP's `HasUlids` writes it.
 #[cfg(feature = "ulid-keys")]
-pub type HostKey = package_toolkit_for_rust_laravel::ulid::LowerUlid;
+pub type HostKey = laravel::str::Ulid;
 /// The key of a calendar owner (the `uuid-keys` feature).
 #[cfg(feature = "uuid-keys")]
 pub type HostKey = laravel::str::Uuid;
@@ -44,8 +44,8 @@ pub(crate) const fn described() -> &'static str {
 
 /// `key` as this build's host key, only in its canonical spelling: an integer as `5` or `"5"`
 /// (never `"05"`, `"+5"` or `" 5"`), a UUID in lowercase hyphenated form, a ULID all lower case
-/// (as PHP's `HasUlids` and this build store it) or all upper case (as a `Ulid` prints it), never
-/// mixed. Either ULID spelling binds lower case, so one row never answers to two keys.
+/// (as PHP's `HasUlids` and this build store it) or all upper case, never mixed. Either ULID
+/// spelling binds lower case, so one row never answers to two keys.
 #[must_use]
 pub(crate) fn parse(key: &RefKey) -> Option<HostKey> {
     #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
@@ -65,8 +65,7 @@ pub(crate) fn parse(key: &RefKey) -> Option<HostKey> {
         let RefKey::String(text) = key else {
             return None;
         };
-        let parsed: HostKey = text.parse().ok()?;
-        parsed.to_string().eq_ignore_ascii_case(text).then_some(parsed)
+        package_toolkit_for_rust_laravel::ulid::parse_one_case(text)
     }
 }
 
@@ -93,7 +92,7 @@ pub(crate) fn fake(fake: &mut laravel::model::Faker) -> HostKey {
     }
     #[cfg(feature = "ulid-keys")]
     {
-        fake.ulid().into()
+        fake.ulid()
     }
     #[cfg(feature = "uuid-keys")]
     {

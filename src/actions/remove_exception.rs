@@ -22,7 +22,7 @@ impl RemoveException {
     /// [`OpeningHoursError::CalendarNotFound`] for a trashed calendar, or a database error.
     pub async fn execute(self, calendar: &Calendar, rule_id: i64) -> Result<bool, OpeningHoursError> {
         let calendar_id = calendar.id;
-        guard::suppress(writer::transaction(async move || {
+        Box::pin(guard::suppress(writer::transaction(async move || {
             let locked = writer::lock(calendar_id).await?;
             if locked.trashed() {
                 return Err(OpeningHoursError::CalendarNotFound { key: locked.key });
@@ -42,7 +42,7 @@ impl RemoveException {
             .await?;
             self.bump_revision.execute(locked.id).await?;
             Ok(true)
-        }))
+        })))
         .await
     }
 }
